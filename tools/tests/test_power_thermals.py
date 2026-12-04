@@ -240,6 +240,38 @@ class TunedProfileTests(unittest.TestCase):
             sysfs_items['/sys/class/powercap/intel-rapl?0/constraint_0_power_limit_uw'],
             '10000000',
         )
+        # Thunderbolt L1 is owned by this profile only (start here, TuneD rollback stops it).
+        self.assertEqual(prof['service']['service.macbook-tb-aspm'], 'start')
+
+    def test_tb_aspm_unit_is_static_and_cannot_deadlock_tuned(self):
+        unit = configparser.ConfigParser(strict=False)
+        unit.optionxform = str
+        unit.read(KIT_FILES / 'etc/systemd/system/macbook-tb-aspm.service')
+        self.assertNotIn('Install', unit.sections(), 'must stay static; only TuneD starts it')
+        after = unit['Unit'].get('After', '')
+        for blocked in ('multi-user.target', 'macbook-usbc-runtime.service', 'tuned.service'):
+            self.assertNotIn(blocked, after)
+        self.assertIn('disable', unit['Service']['ExecStop'])
+
+    def test_installers_do_not_boot_enable_tb_aspm(self):
+        for rel in ('rebuild-kit/install-files.sh', 'tools/install-power-thermals.sh'):
+            text = (ROOT / rel).read_text()
+            for line in text.splitlines():
+                if 'systemctl enable' in line:
+                    self.assertNotIn('macbook-tb-aspm', line, f'{rel}: {line}')
+            self.assertIn('systemctl disable macbook-tb-aspm.service', text)
+            # TuneD must record 'stopped' as the rollback baseline.
+            self.assertIn('systemctl stop macbook-tb-aspm.service', text)
+        power = (ROOT / 'tools/install-power-thermals.sh').read_text()
+        # TuneD rollback on shutdown restores its recorded state, so the order must be:
+        # stop TuneD -> stop macbook-tb-aspm -> start TuneD.
+        stop_tuned = power.index('systemctl stop tuned-ppd.service tuned.service')
+        stop_unit = power.index('systemctl stop macbook-tb-aspm.service', stop_tuned)
+        start_tuned = power.index('systemctl start tuned.service')
+        self.assertLess(stop_tuned, stop_unit)
+        self.assertLess(stop_unit, start_tuned)
+        self.assertNotIn('systemctl restart tuned.service', power)
+        self.assertIn('udevadm control --reload', (ROOT / 'rebuild-kit/install-files.sh').read_text())
 
 
 if __name__ == '__main__':

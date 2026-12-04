@@ -28,7 +28,7 @@ Run from the checkout; read each guide's prerequisites before privileged use.
 | `packaging/tests/test-touchbar-idle.py` | Mocked worker/input regression test |
 | `tools/tests/` | Hardware-free ASPM, power/thermal, LG brightness and maintained-documentation tests |
 | `tools/install-lg-brightness.sh` | Install only the LG command, launcher and seat-access rule |
-| `tools/install-power-thermals.sh` | Install/enable Power Saver profile, internal TB ASPM L1 and fan floor; [guide](POWER-THERMALS.md) |
+| `tools/install-power-thermals.sh` | Install Power Saver profile (with Power-Saver-only internal TB ASPM L1) and enable fan floor; [guide](POWER-THERMALS.md) |
 | `rebuild-kit/files/usr/local/bin/lg-brightness` | Canonical LG brightness CLI/GTK4 fallback; [guide](LG-BRIGHTNESS.md) |
 | `extensions/lg-brightness@macbook-fedora-audit/` | GNOME Shell 50 Quick Settings slider and asynchronous controller |
 | `tools/install-lg-brightness-extension.sh` | Per-user extension install/enable queue; no root or session restart |

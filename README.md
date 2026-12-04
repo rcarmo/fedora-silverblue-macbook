@@ -50,9 +50,10 @@ its kernel check and recovery preparation are part of the procedure.
   conditional on the charger being unplugged at lid close. It is not a guaranteed
   standby figure. See the [sleep guide](docs/SLEEP.md).
 - **Awake ASPM:** a short reversible Thunderbolt L1 trial showed approximately
-  **1.6 W less draw**. Since 2026-12-04 the kit enables L1 on the six internal
-  Alpine Ridge links at boot and after resume (`macbook-tb-aspm.service`).
-  S3 and hotplug with L1 enabled are **still pending attended validation**.
+  **1.6 W less draw**. Since 2026-12-04, L1 is enabled on the six internal
+  Alpine Ridge links **only while GNOME Power Saver is selected**. Balanced and
+  Performance keep the firmware default. S3 and hotplug with L1 enabled are
+  **still pending attended validation**.
 - **Power Saver / thermals:** a Mac-specific TuneD profile (RAPL 10/15 W,
   CPU/iGPU caps) and an SMC fan-floor service. Stock Power Saver is largely a
   no-op here. See [Power Saver & thermals](docs/POWER-THERMALS.md).

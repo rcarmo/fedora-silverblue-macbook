@@ -78,13 +78,16 @@ See the [sleep guide](SLEEP.md) for normal behavior and testing.
 - A composefs `systemd-remount-fs` failure can be expected on this Silverblue
   installation; do not make `/usr` writable to “fix” driver installation.
 
-## Thunderbolt ASPM L1 is enabled but not fully validated
+## Thunderbolt ASPM L1 in Power Saver is not fully validated
 
-Since 2026-12-04 `macbook-tb-aspm.service` sets L1 on the six internal Alpine Ridge
-links at boot. The sleep hook re-applies it after resume. **S3 and USB-C hotplug
-with L1 enabled have not yet had an attended test.** If resume or hotplug
-regresses, run `systemctl disable --now macbook-tb-aspm` first. Do not use
-`pcie_aspm=force`. See [Power Saver & thermals](POWER-THERMALS.md).
+Since 2026-12-04 the `macbook-powersave` TuneD profile starts `macbook-tb-aspm.service`.
+That sets L1 on the six internal Alpine Ridge links **only while GNOME Power
+Saver is selected**; leaving Power Saver stops the service and turns L1 off again.
+The sleep hook re-applies L1 after resume only while the service is active.
+**S3 and USB-C hotplug with L1 enabled have not yet had an attended test.** If
+resume or hotplug regresses in Power Saver, switch to Balanced, or run
+`systemctl mask --now macbook-tb-aspm`. Do not start the unit by hand, and do not
+use `pcie_aspm=force`. See [Power Saver & thermals](POWER-THERMALS.md).
 
 The `macbook-fan-floor` service only raises SMC minimum RPM and never takes manual
 fan control. Stop it to return to stock fan behavior.

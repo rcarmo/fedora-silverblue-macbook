@@ -1,6 +1,7 @@
 #!/usr/bin/bash
-# Install and activate the MacBookPro13,2 Power Saver TuneD profile,
-# internal Alpine Ridge ASPM L1 service, S3 resume hook update and SMC fan floor.
+# Install and activate the MacBookPro13,2 Power Saver TuneD profile (which starts
+# internal Alpine Ridge ASPM L1 only while Power Saver is active), the S3 resume
+# hook update and the SMC fan floor.
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin
 umask 022
@@ -12,6 +13,9 @@ KIT=$(cd "$(dirname "$0")/../rebuild-kit" && pwd)
 cd "$KIT"
 sha256sum -c --quiet SHA256SUMS
 RECEIPT=$(mktemp -d /var/lib/macbook-power-thermals-XXXXXXXX)
+# Earlier versions enabled macbook-tb-aspm.service at boot; it is now static and
+# owned by TuneD. Remove the old enablement symlink before replacing the unit.
+systemctl disable macbook-tb-aspm.service 2>/dev/null || true
 for entry in \
     '644 /etc/tuned/ppd.conf' \
     '644 /etc/tuned/profiles/macbook-powersave/tuned.conf' \
@@ -30,17 +34,29 @@ for entry in \
 done
 restorecon -RF /etc/tuned/profiles/macbook-powersave $(cat "$RECEIPT/installed.txt")
 systemctl daemon-reload
-systemctl enable --now macbook-tb-aspm.service macbook-fan-floor.service
+systemctl enable --now macbook-fan-floor.service
+# TuneD records the unit's state when it applies a profile and restores that state
+# on switch. Stop it first so the recorded baseline is "stopped"; otherwise leaving
+# Power Saver would *restart* it (L1 stays on) instead of stopping it.
+systemctl stop macbook-tb-aspm.service 2>/dev/null || true
 
 # Reload TuneD + tuned-ppd so power-saver maps to macbook-powersave immediately.
-if systemctl is-active --quiet tuned.service; then
+# Order matters: TuneD's rollback on shutdown restores the service state it recorded
+# when it applied the profile. Stop TuneD first, THEN stop macbook-tb-aspm, so the
+# next TuneD start records "stopped" and leaving Power Saver stops L1 again.
+if systemctl is-enabled --quiet tuned.service; then
     was_powersave=0
     if [[ $(cat /etc/tuned/active_profile 2>/dev/null) =~ ^(powersave|macbook-powersave)$ ]] || \
        [[ $(cat /etc/tuned/ppd_base_profile 2>/dev/null) == power-saver ]]; then
         was_powersave=1
     fi
-    systemctl restart tuned.service
-    systemctl is-enabled --quiet tuned-ppd.service && systemctl restart tuned-ppd.service
+    systemctl stop tuned-ppd.service tuned.service
+    systemctl stop macbook-tb-aspm.service 2>/dev/null || true
+    systemctl start tuned.service
+    if systemctl is-enabled --quiet tuned-ppd.service; then
+        # tuned-ppd can time out on D-Bus while TuneD is still applying the profile.
+        systemctl start tuned-ppd.service || { sleep 10; systemctl reset-failed tuned-ppd.service; systemctl start tuned-ppd.service; }
+    fi
     if (( was_powersave )); then
         gdbus call --system --dest net.hadess.PowerProfiles \
             --object-path /net/hadess/PowerProfiles \
@@ -52,5 +68,6 @@ fi
 
 printf 'Installed power and thermal controls. Receipt/backups: %s\n' "$RECEIPT"
 printf 'Active TuneD profile: %s\n' "$(tuned-adm active 2>/dev/null || cat /etc/tuned/active_profile)"
-/usr/local/sbin/macbook-tb-aspm status
+printf 'macbook-tb-aspm.service: %s (%s)\n' "$(systemctl is-active macbook-tb-aspm.service)" "$(systemctl is-enabled macbook-tb-aspm.service 2>/dev/null)"
+/usr/local/sbin/macbook-tb-aspm status || true
 /usr/local/sbin/macbook-fan-floor status

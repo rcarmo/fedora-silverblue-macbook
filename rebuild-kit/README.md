@@ -34,9 +34,9 @@ Other deployments need their own compatibility and hardware checks.
 | `files/usr/local/sbin/macbook-thunderbolt-remove-rescan` | Remove TB upstream ports before S3; rescan after resume |
 | UPower configuration | Critical battery action: power off, not suspend |
 | TuneD `ppd.conf` + `macbook-powersave` profile | Power Saver that actually caps RAPL/CPU/iGPU on this Mac; [details](../docs/POWER-THERMALS.md) |
-| `macbook-tb-aspm` + service | ASPM L1 on the six internal Alpine Ridge links (boot + post-resume) |
+| `macbook-tb-aspm` + service | ASPM L1 on the six internal Alpine Ridge links; static unit started only by the Power Saver profile (+ post-resume while active) |
 | `macbook-fan-floor` + service | Stepped SMC minimum-fan floor; never manual mode |
-| `install-files.sh` | Install/label configuration, keep backups and enable USB-C, TB ASPM and fan-floor services |
+| `install-files.sh` | Install/label configuration, keep backups, enable USB-C and fan-floor services (TB ASPM stays TuneD-owned) |
 
 Verify before installing:
 

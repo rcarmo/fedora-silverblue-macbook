@@ -14,7 +14,7 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
 | Audio packages | **0.1.20261101-1**; build restricted to 7.2.x |
 | Configuration | [Rebuild kit](rebuild-kit/README.md); current working S3 hooks unchanged |
 | Wi-Fi firmware lookup | `firmware_class.path=/etc/firmware/macbook-wifi` |
-| ASPM | Internal TB L1 **enabled** by `macbook-tb-aspm.service` (since 2026-12-04) |
+| ASPM | Internal TB L1 **only in Power Saver** (TuneD starts/stops `macbook-tb-aspm.service`); firmware default otherwise |
 
 - Post-boot consistency audit: **0 failures**, including loaded-module fingerprints.
 - User-confirmed Touch Bar idle blanking, input restore, keys and Fn switching.
@@ -56,11 +56,13 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 - Audit 0 failures; 48 hardware-free tests pass. Within a minute, CPU 57.8 → 51.5 °C,
   PCH 52 → 45 °C, TB ~50 → 45 °C and bottom case 40 → 38.5 °C.
 - **Pending:** attended S3 and USB-C hotplug with L1 enabled.
+- Follow-up: Thunderbolt L1 is now tied to Power Saver only. The audit checks both
+  states; repeated switches confirmed L1 on/off and caps applied/restored.
 
 ## Next checks
 
-1. Attended S3 (`tools/run-s3-test.sh`) and right/left USB-C hotplug with
-   Thunderbolt L1 enabled; watch for AER/PCIe errors.
+1. In Power Saver: attended S3 (`tools/run-s3-test.sh`) and right/left USB-C
+   hotplug with Thunderbolt L1 enabled; watch for AER/PCIe errors.
 2. Validate headphone output, Bluetooth pairing, left-side USB-C and docks.
 3. Monitor occasional early S3 wakes and trackpad phantom clicks.
 4. **Before a kernel 7.3+ update:** port/test the audio package or remove it;

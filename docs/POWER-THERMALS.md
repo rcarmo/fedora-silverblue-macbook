@@ -35,13 +35,15 @@ Other contributors on the reference machine:
 | File | Purpose |
 |---|---|
 | `/etc/tuned/ppd.conf` | Maps PPD `power-saver` → `macbook-powersave` (Balanced/Performance unchanged) |
-| `/etc/tuned/profiles/macbook-powersave/tuned.conf` | Includes `powersave`; adds `max_perf_pct=55`, RAPL **PL1 10 W / PL2 15 W**, iGPU max **650 MHz**, HDA timeout 5 s, Touch Bar idle 60 s |
-| `/usr/local/sbin/macbook-tb-aspm` + `macbook-tb-aspm.service` | Sets LnkCtl L1 on the **six internal** Alpine Ridge links only; masked RMW with readback |
-| `macbook-sleep-hook` (post) | Re-applies TB L1 after the S3 Thunderbolt rescan when the service is active |
-| `/usr/local/sbin/macbook-fan-floor` + `macbook-fan-floor.service` | Raises SMC `fan*_min` in steps from skin/fin/CPU sensors |
+| `/etc/tuned/profiles/macbook-powersave/tuned.conf` | Includes `powersave`; adds `max_perf_pct=55`, RAPL **PL1 10 W / PL2 15 W**, iGPU max **650 MHz**, HDA timeout 5 s, Touch Bar idle 60 s, and starts `macbook-tb-aspm.service` |
+| `/usr/local/sbin/macbook-tb-aspm` + `macbook-tb-aspm.service` | Sets LnkCtl L1 on the **six internal** Alpine Ridge links only; masked RMW with readback. Static unit (not boot-enabled): **only the Power Saver profile starts it** |
+| `macbook-sleep-hook` (post) | Re-applies TB L1 after the S3 Thunderbolt rescan, only when the service is active (Power Saver) |
+| `/usr/local/sbin/macbook-fan-floor` + `macbook-fan-floor.service` | Raises SMC `fan*_min` in steps from skin/fin/CPU sensors (all modes) |
 
-The TuneD overrides all use built-in plugins (`[cpu]`, `[audio]`, `[sysfs]`).
-Switching to Balanced or Performance restores the previous values automatically.
+The TuneD overrides all use built-in plugins (`[cpu]`, `[audio]`, `[sysfs]`,
+`[service]`). Switching to Balanced or Performance restores the previous values
+automatically and stops `macbook-tb-aspm.service`. Its `ExecStop` returns all
+twelve functions to the firmware default (L1 off).
 
 ### Thunderbolt L1 scope
 
@@ -70,21 +72,35 @@ which reported −2.2 W on the same model.
 pkexec /usr/bin/bash "$PWD/tools/install-power-thermals.sh"
 ```
 
-The installer verifies kit hashes, backs up existing files to
-`/var/lib/macbook-power-thermals-*` and enables both services. It also restarts
-TuneD/tuned-ppd and re-selects Power Saver if it was active. A fresh
-`rebuild-kit/install-files.sh` run installs and enables the same files.
+The installer verifies kit hashes and backs up existing files to
+`/var/lib/macbook-power-thermals-*`. It enables the fan floor and leaves
+`macbook-tb-aspm.service` static. It stops TuneD, then the L1 service, then
+starts TuneD again. That order matters: TuneD records each service's state when
+it applies a profile, and restores that state when you leave it. A recorded
+"running" baseline would keep L1 on in Balanced. If Power Saver was active, the
+installer re-selects it. A fresh `rebuild-kit/install-files.sh` run installs the
+same files and leaves the L1 unit disabled and stopped.
 
 Check:
 
 ```bash
-tuned-adm active                       # macbook-powersave while Power Saver is selected
-pkexec /usr/local/sbin/macbook-tb-aspm status
+tuned-adm active                                # macbook-powersave while Power Saver is selected
+systemctl is-active macbook-tb-aspm             # active only in Power Saver
+pkexec /usr/local/sbin/macbook-tb-aspm status   # L1 True/True only in Power Saver
 /usr/local/sbin/macbook-fan-floor status
 ```
 
-Undo: `systemctl disable --now macbook-tb-aspm macbook-fan-floor`. Then restore
-`/etc/tuned/ppd.conf` from the receipt backup and restart `tuned tuned-ppd`.
+Undo:
+
+- Keep Power Saver's CPU/GPU caps but never use L1: `sudo systemctl mask --now macbook-tb-aspm`.
+  TuneD then logs a failed start and leaves the links at firmware default.
+- Remove everything: `sudo systemctl disable --now macbook-fan-floor` and
+  `sudo systemctl mask --now macbook-tb-aspm`. Then restore `/etc/tuned/ppd.conf`
+  from the receipt backup and restart `tuned tuned-ppd`.
+
+Do not start `macbook-tb-aspm` by hand in Balanced. If TuneD later applies
+Power Saver while it is running, it records "running" as the baseline, and L1
+would stay on after you leave Power Saver. To recover, run the installer again.
 
 ## Measured on the reference machine (2026-12-04, battery, same workload)
 
@@ -102,34 +118,42 @@ This is a temperature result, not an idle-power benchmark. For L1 alone, see
 
 ## Thunderbolt in Balanced and Performance
 
-The two halves of this setup are independent:
+All power savings are limited to Power Saver; only cooling runs all the time:
 
 | Part | Active when |
 |---|---|
-| `macbook-powersave` caps (CPU 55%, RAPL 10/15 W, iGPU 650 MHz, HDA 5 s, Touch Bar 60 s) | **Only** while GNOME Power Saver is selected; TuneD restores defaults on switch |
-| Internal TB ASPM L1 (`macbook-tb-aspm.service`) | **All** power modes, from boot and after resume |
-| Fan floor (`macbook-fan-floor.service`) | All power modes |
+| `macbook-powersave` caps (CPU 55%, RAPL 10/15 W, iGPU 650 MHz, HDA 5 s, Touch Bar 60 s) | **Only** in GNOME Power Saver; TuneD restores defaults on switch |
+| Internal TB ASPM L1 (`macbook-tb-aspm.service`) | **Only** in Power Saver: started by the profile, stopped (L1 off) on switch, re-applied after resume only while active |
+| Fan floor (`macbook-fan-floor.service`) | All power modes (cooling, not a power saving) |
 | USB-C root-hub hotplug workaround | All power modes (unchanged) |
 
-Thunderbolt and USB-C work the same way in every mode. Power Saver does not block
-them. Sustained heavy Thunderbolt work (high-resolution external displays, fast
-storage) can be slower in Power Saver, because the package and iGPU are capped.
+In **Balanced and Performance**, the Thunderbolt links are exactly as firmware
+left them (L1 off), as before this change. Thunderbolt and USB-C behave as they
+did originally.
 
-L1 is set only on the internal links; external ports and attached devices are
-never written. Links leave L1 automatically on traffic, so bandwidth is
-unaffected; wake-up adds at most microseconds of latency. Hotplug and S3 with
-L1 are still pending attended validation (below). If USB-C detection or resume
-misbehaves, restore firmware defaults in every mode with:
+In **Power Saver**, L1 is set only on the internal links; external ports and
+attached devices are never written. Links leave L1 automatically on traffic, so
+bandwidth is unaffected; wake-up adds at most microseconds of latency. Sustained
+heavy Thunderbolt work (high-resolution external displays, fast storage) can be
+slower because the package and iGPU are capped. Hotplug and S3 with L1 are still
+pending attended validation (below). If USB-C detection or resume misbehaves in
+Power Saver, switch to Balanced, or block L1 permanently:
 
 ```bash
-sudo systemctl disable --now macbook-tb-aspm
+sudo systemctl mask --now macbook-tb-aspm
 ```
+
+Verified on 2026-12-04: Power Saver → Balanced → Performance → Power Saver →
+Balanced → Power Saver. In Power Saver, all six links were L1 and caps were
+active. In the other modes, the service was inactive, L1 was off and RAPL/iGPU
+were back at 100 W / 1050 MHz. The audit passed in both states; no AER/PCIe
+errors were logged.
 
 ## Not yet validated
 
-- **S3 with L1 enabled** and USB-C hotplug with L1 enabled. The resume hook
-  re-applies L1, but no attended S3 cycle has run yet. Run
-  `tools/run-s3-test.sh` and a plug/unplug of the right and left ports before relying on it.
+- **S3 with L1 enabled** and USB-C hotplug with L1 enabled (Power Saver only). The
+  resume hook re-applies L1, but no attended S3 cycle has run yet. In Power Saver,
+  run `tools/run-s3-test.sh` and a plug/unplug of the right and left ports before relying on it.
 - Longer-term AER/PCIe error monitoring:
   `journalctl -k --grep='AER:|PCIe Bus Error|thunderbolt|xhci'`.
 - The 10 W PL1 cap noticeably slows sustained CPU+GPU work in Power Saver.

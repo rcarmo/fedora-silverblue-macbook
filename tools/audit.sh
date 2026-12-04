@@ -125,12 +125,14 @@ done
 [[ ! -e /usr/local/lib/macbook-t1-socw ]] || { [[ $(stat -c %C /usr/local/lib/macbook-t1-socw/$KV/macbook_t1_socw.ko) == *modules_object_t* ]] && ok "fallback ko labelled modules_object_t" || bad "fallback ko label"; }
 chk "semanage fcontext -l -C | grep -q '/usr/local/lib/macbook-t1-socw(/.\*)?.*modules_object_t'" "semanage local fcontext rule present"
 chk "systemctl is-enabled macbook-usbc-runtime.service" "macbook-usbc-runtime.service enabled"
-chk "systemctl is-enabled macbook-tb-aspm.service" "macbook-tb-aspm.service enabled"
+chk "[[ \$(systemctl is-enabled macbook-tb-aspm.service 2>/dev/null) == static ]]" "macbook-tb-aspm.service static (TuneD-owned, not boot-enabled)"
 chk "systemctl is-enabled macbook-fan-floor.service" "macbook-fan-floor.service enabled"
-if systemctl is-active --quiet macbook-tb-aspm.service; then
-  chk "/usr/local/sbin/macbook-tb-aspm status" "internal Thunderbolt links have ASPM L1 enabled"
+if [[ $(tuned-adm active 2>/dev/null) == *macbook-powersave* ]]; then
+  chk "systemctl is-active macbook-tb-aspm.service" "Power Saver: macbook-tb-aspm.service active"
+  chk "/usr/local/sbin/macbook-tb-aspm status" "Power Saver: internal Thunderbolt links have ASPM L1 enabled"
 else
-  echo "  info macbook-tb-aspm.service not yet started on live boot"
+  chk "! systemctl is-active macbook-tb-aspm.service" "not Power Saver: macbook-tb-aspm.service inactive"
+  chk "/usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; sys.exit(any(l[\"parent_l1\"] or l[\"child_l1\"] for l in json.load(sys.stdin)[\"links\"]))'" "not Power Saver: internal Thunderbolt L1 at firmware default (off)"
 fi
 chk "[[ \$(cat /sys/devices/platform/applesmc.768/fan1_manual) == 0 && \$(cat /sys/devices/platform/applesmc.768/fan2_manual) == 0 ]]" "applesmc fans remain in automatic SMC mode"
 chk "systemctl cat systemd-suspend.service | grep -q 'macbook-sleep-hook pre'" "suspend drop-in active"
