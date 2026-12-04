@@ -12,12 +12,11 @@ installation. Start with the current guides below, not the investigation scripts
 5. [Current status](../PROGRESS.md) — installed versions and the next checks.
 6. [LG UltraFine brightness](LG-BRIGHTNESS.md) — GNOME Quick Settings extension, CLI/GTK fallback, narrow device access and tested scope.
 
-## Optional power experiment
+## Power and thermals
 
-**Not part of installation. Original PCI settings are currently restored.**
-
-- [ASPM results](ASPM-RESULTS.md) — what the short trial measured and what it did not establish.
-- [ASPM procedure](ASPM-EXPERIMENT.md) — prerequisites, opt-in trial, restoration and risks.
+- [Power Saver & thermals](POWER-THERMALS.md) — Mac-specific TuneD profile, internal Thunderbolt L1, SMC fan floor and pending validation.
+- [ASPM results](ASPM-RESULTS.md) — the original short L1 measurement and its limits.
+- [ASPM procedure](ASPM-EXPERIMENT.md) — the reversible A/B/A measurement tool.
 
 ## Maintain or understand the implementation
 

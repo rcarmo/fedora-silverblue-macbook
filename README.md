@@ -20,7 +20,7 @@ speakers, dual-band Wi-Fi and deep suspend work with the included setup.
 | Understand suspend/resume | [Sleep guide](docs/SLEEP.md) |
 | Control LG UltraFine brightness in GNOME | [Quick Settings extension + CLI](docs/LG-BRIGHTNESS.md) |
 | See the latest verified state | [Current status](PROGRESS.md) |
-| Investigate awake battery draw | [ASPM results](docs/ASPM-RESULTS.md), then the [experimental procedure](docs/ASPM-EXPERIMENT.md) |
+| Investigate awake battery draw | [Power Saver & thermals](docs/POWER-THERMALS.md), [ASPM results](docs/ASPM-RESULTS.md) |
 | Rebuild the drivers | [Packaging guide](packaging/README.md) |
 | Browse the evidence and history | [Documentation index](docs/README.md) |
 
@@ -50,8 +50,12 @@ its kernel check and recovery preparation are part of the procedure.
   conditional on the charger being unplugged at lid close. It is not a guaranteed
   standby figure. See the [sleep guide](docs/SLEEP.md).
 - **Awake ASPM:** a short reversible Thunderbolt L1 trial showed approximately
-  **1.6 W less draw**. Original settings were restored. Longer testing, hotplug
-  and S3 with L1 enabled are still pending. **ASPM is not enabled by the installer.**
+  **1.6 W less draw**. Since 2026-12-04 the kit enables L1 on the six internal
+  Alpine Ridge links at boot and after resume (`macbook-tb-aspm.service`).
+  S3 and hotplug with L1 enabled are **still pending attended validation**.
+- **Power Saver / thermals:** a Mac-specific TuneD profile (RAPL 10/15 W,
+  CPU/iGPU caps) and an SMC fan-floor service. Stock Power Saver is largely a
+  no-op here. See [Power Saver & thermals](docs/POWER-THERMALS.md).
 
 Do not confuse the awake-power experiment with the validated suspend recipe.
 
@@ -59,7 +63,7 @@ Do not confuse the awake-power experiment with the validated suspend recipe.
 
 - [`rebuild-kit/`](rebuild-kit/README.md) — installable configuration, local RPMs and checksums.
 - [`packaging/`](packaging/README.md) — driver sources, patches, specs and build instructions.
-- [`tools/`](docs/FILE-MAP.md) — consistency audit, attended S3 test and opt-in ASPM diagnostics.
+- [`tools/`](docs/FILE-MAP.md) — consistency audit, attended S3 test, ASPM diagnostics and power/thermal installer.
 - [`extensions/`](extensions/) — optional GNOME Shell 50 LG brightness slider; [installation](docs/LG-BRIGHTNESS.md).
 - [`docs/`](docs/README.md) — current guides, experiment results and historical references.
 - `sleep/`, `wifi/`, `audio/`, `touchbar/` — detailed investigations, not alternative install guides.

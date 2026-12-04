@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Dynamic Apple SMC minimum fan floor for MacBookPro13,2 chassis cooling.
+
+Safety contract:
+  - NEVER writes 1 to fan1_manual or fan2_manual. Apple's SMC retains full
+    autonomous high-temperature control up to hardware max RPM at all times.
+  - Only raises fan1_min / fan2_min when bottom skin (Ts0S/Ts1S), fin-stack
+    (Th1H/Th2H), or CPU die (TC0F/TCXC/TCGC) sensors cross stepped thresholds,
+    with 1.5-4.0 C downward hysteresis to avoid RPM hunting.
+  - Restores stock minimums (1250 / 1350 RPM) when cool or on service stop.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import signal
+import sys
+import syslog
+import time
+
+DMI_PRODUCT = Path('/sys/class/dmi/id/product_name')
+PLATFORM = Path('/sys/devices/platform')
+SKIN_LABELS = ('Ts0S', 'Ts1S')
+FIN_LABELS = ('Th1H', 'Th2H')
+CPU_LABELS = ('TC0F', 'TCXC', 'TCGC', 'TC1C', 'TC2C')
+STOCK_MIN = (1250, 1350)
+
+# Each step: (fan1_rpm, fan2_rpm, enter_skin, enter_fin, enter_cpu, exit_skin, exit_fin, exit_cpu)
+STEPS = (
+    (1250, 1350, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0),
+    (1850, 2000, 36.5, 46.5, 56.0, 35.0, 44.5, 53.5),
+    (2350, 2540, 38.0, 49.0, 62.0, 36.5, 47.0, 59.0),
+    (2950, 3190, 39.5, 52.5, 68.0, 38.0, 50.0, 64.0),
+    (3600, 3900, 41.0, 56.0, 75.0, 39.5, 53.5, 71.0),
+)
+
+
+def text(path):
+    return Path(path).read_text().strip()
+
+
+def log(message, priority=syslog.LOG_INFO):
+    try:
+        syslog.openlog('macbook-fan-floor')
+        syslog.syslog(priority, message)
+    except OSError:
+        pass
+
+
+def check_model():
+    try:
+        return text(DMI_PRODUCT) == 'MacBookPro13,2'
+    except OSError:
+        return False
+
+
+def find_smc():
+    candidates = sorted(PLATFORM.glob('applesmc*'))
+    if not candidates:
+        raise RuntimeError('applesmc sysfs directory not found')
+    return candidates[0]
+
+
+def discover_sensors(smc):
+    wanted = set(SKIN_LABELS + FIN_LABELS + CPU_LABELS)
+    mapping = {}
+    for label_file in sorted(smc.glob('temp*_label')):
+        try:
+            label = text(label_file)
+        except OSError:
+            continue
+        if label in wanted:
+            inp = smc / (label_file.name[:-6] + '_input')
+            if inp.is_file():
+                mapping[label] = inp
+    if not any(k in mapping for k in CPU_LABELS):
+        raise RuntimeError('No CPU temperature sensors found on applesmc')
+    return mapping
+
+
+def read_group_max(mapping, labels):
+    values = []
+    for label in labels:
+        path = mapping.get(label)
+        if not path:
+            continue
+        try:
+            celsius = int(text(path)) / 1000.0
+        except (OSError, ValueError):
+            continue
+        if 5.0 <= celsius <= 115.0:
+            values.append(celsius)
+    return max(values) if values else None
+
+
+def read_telemetry(smc, mapping):
+    return {
+        'skin_c': read_group_max(mapping, SKIN_LABELS),
+        'fin_c': read_group_max(mapping, FIN_LABELS),
+        'cpu_c': read_group_max(mapping, CPU_LABELS),
+    }
+
+
+def choose_step(current_step, telemetry):
+    skin = telemetry['skin_c'] or 0.0
+    fin = telemetry['fin_c'] or 0.0
+    cpu = telemetry['cpu_c'] or 0.0
+
+    # Immediate upward jump if any higher step's entry threshold is exceeded.
+    target = current_step
+    for idx in range(len(STEPS) - 1, current_step, -1):
+        _, _, e_skin, e_fin, e_cpu, _, _, _ = STEPS[idx]
+        if skin >= e_skin or fin >= e_fin or cpu >= e_cpu:
+            target = idx
+            break
+    if target > current_step:
+        return target
+
+    # Stepwise downward decay only when ALL groups cool below current step's exit thresholds.
+    while target > 0:
+        _, _, _, _, _, x_skin, x_fin, x_cpu = STEPS[target]
+        if skin <= x_skin and fin <= x_fin and cpu <= x_cpu:
+            target -= 1
+        else:
+            break
+    return target
+
+
+def read_fans(smc):
+    fans = []
+    for index, stock in enumerate(STOCK_MIN, start=1):
+        fans.append({
+            'index': index,
+            'input': int(text(smc / f'fan{index}_input')),
+            'min': int(text(smc / f'fan{index}_min')),
+            'max': int(text(smc / f'fan{index}_max')),
+            'manual': int(text(smc / f'fan{index}_manual')),
+            'stock_min': stock,
+        })
+    return fans
+
+
+def apply_floor(smc, rpm_pair):
+    if os.geteuid() != 0:
+        raise RuntimeError('Root privileges required to write applesmc fan*_min')
+    changed = False
+    for index, requested in enumerate(rpm_pair, start=1):
+        manual = text(smc / f'fan{index}_manual')
+        if manual != '0':
+            log(f'WARNING: fan{index}_manual={manual}; refusing to touch manual fan', syslog.LOG_WARNING)
+            continue
+        hw_max = int(text(smc / f'fan{index}_max'))
+        clamped = max(STOCK_MIN[index - 1], min(int(requested), hw_max))
+        current = int(text(smc / f'fan{index}_min'))
+        if current != clamped:
+            (smc / f'fan{index}_min').write_text(f'{clamped}\n')
+            changed = True
+    return changed
+
+
+def daemon_loop(interval):
+    smc = find_smc()
+    mapping = discover_sensors(smc)
+    step = 0
+    stop_requested = False
+
+    def handle_signal(signum, _frame):
+        nonlocal stop_requested
+        stop_requested = True
+
+    signal.signal(signal.SIGTERM, handle_signal)
+    signal.signal(signal.SIGINT, handle_signal)
+    log(f'started: sensors={sorted(mapping)} interval={interval}s')
+    try:
+        while not stop_requested:
+            telemetry = read_telemetry(smc, mapping)
+            new_step = choose_step(step, telemetry)
+            f1, f2 = STEPS[new_step][:2]
+            if apply_floor(smc, (f1, f2)) or new_step != step:
+                log(f'step {step}->{new_step} ({f1}/{f2} RPM): '
+                    f'skin={telemetry["skin_c"]}C fin={telemetry["fin_c"]}C cpu={telemetry["cpu_c"]}C')
+            step = new_step
+            # Sleep in 1s slices for prompt SIGTERM response.
+            end = time.monotonic() + interval
+            while not stop_requested and time.monotonic() < end:
+                time.sleep(min(1.0, end - time.monotonic()))
+    finally:
+        try:
+            apply_floor(smc, STOCK_MIN)
+            log(f'stopped: restored stock floor {STOCK_MIN[0]}/{STOCK_MIN[1]} RPM')
+        except OSError as error:
+            log(f'WARNING: could not restore stock floor: {error}', syslog.LOG_WARNING)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='command', required=True)
+    for name in ('status', 'once', 'reset'):
+        p = sub.add_parser(name)
+        p.add_argument('--json', action='store_true')
+    daemon_p = sub.add_parser('daemon')
+    daemon_p.add_argument('--interval', type=float, default=5.0)
+    args = parser.parse_args(argv)
+
+    if not check_model():
+        return 0
+
+    if args.command == 'daemon':
+        daemon_loop(args.interval)
+        return 0
+
+    smc = find_smc()
+    mapping = discover_sensors(smc)
+
+    if args.command == 'reset':
+        apply_floor(smc, STOCK_MIN)
+        if args.json:
+            print(json.dumps({'fan1_min': STOCK_MIN[0], 'fan2_min': STOCK_MIN[1]}))
+        else:
+            print(f'Restored stock fan floor: {STOCK_MIN[0]}/{STOCK_MIN[1]} RPM')
+        return 0
+
+    telemetry = read_telemetry(smc, mapping)
+    step = choose_step(0, telemetry)
+    target = STEPS[step][:2]
+    if args.command == 'once':
+        apply_floor(smc, target)
+
+    fans = read_fans(smc)
+    payload = {'telemetry': telemetry, 'computed_step': step, 'target_min_rpm': list(target), 'fans': fans}
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        print(f'Telemetry: skin={telemetry["skin_c"]}C fin={telemetry["fin_c"]}C cpu={telemetry["cpu_c"]}C')
+        print(f'Computed step: {step} -> target floor {target[0]}/{target[1]} RPM')
+        for fan in fans:
+            print(f'  fan{fan["index"]}: input={fan["input"]} min={fan["min"]} '
+                  f'max={fan["max"]} manual={fan["manual"]}')
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, RuntimeError) as error:
+        log(f'ERROR: {error}', syslog.LOG_ERR)
+        print(f'ERROR: {error}', file=sys.stderr)
+        sys.exit(1)

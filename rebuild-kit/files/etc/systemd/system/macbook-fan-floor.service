@@ -1,0 +1,14 @@
+[Unit]
+Description=Dynamic Apple SMC minimum fan floor for MacBookPro13,2 chassis cooling
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecCondition=/usr/bin/grep -qx MacBookPro13,2 /sys/class/dmi/id/product_name
+ExecStart=/usr/local/sbin/macbook-fan-floor daemon --interval 5
+ExecStopPost=/usr/local/sbin/macbook-fan-floor reset
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

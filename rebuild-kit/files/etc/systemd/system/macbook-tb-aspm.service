@@ -1,0 +1,13 @@
+[Unit]
+Description=Enable ASPM L1 on internal MacBookPro13,2 Alpine Ridge Thunderbolt links
+After=multi-user.target macbook-usbc-runtime.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecCondition=/usr/bin/grep -qx MacBookPro13,2 /sys/class/dmi/id/product_name
+ExecStart=/usr/local/sbin/macbook-tb-aspm enable
+ExecStop=/usr/local/sbin/macbook-tb-aspm disable
+
+[Install]
+WantedBy=multi-user.target

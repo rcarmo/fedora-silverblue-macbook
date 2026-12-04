@@ -14,7 +14,7 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
 | Audio packages | **0.1.20261101-1**; build restricted to 7.2.x |
 | Configuration | [Rebuild kit](rebuild-kit/README.md); current working S3 hooks unchanged |
 | Wi-Fi firmware lookup | `firmware_class.path=/etc/firmware/macbook-wifi` |
-| ASPM experiment | **Original settings restored**; no boot/resume automation |
+| ASPM | Internal TB L1 **enabled** by `macbook-tb-aspm.service` (since 2026-12-04) |
 
 - Post-boot consistency audit: **0 failures**, including loaded-module fingerprints.
 - User-confirmed Touch Bar idle blanking, input restore, keys and Fn switching.
@@ -47,11 +47,20 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 - Kuycon P20 charged the laptop but was not detected during the captured checks;
   its failure remains unresolved. This does not validate general display support.
 
+## Power Saver and thermals — 2026-12-04
+
+- Stock Power Saver mostly did nothing here: no platform profile, RAPL left at
+  100/125 W, AMD-only panel setting, thermald idle. Installed a `macbook-powersave`
+  TuneD profile, internal-only Thunderbolt L1 and an SMC fan floor.
+  [Details](docs/POWER-THERMALS.md).
+- Audit 0 failures; 48 hardware-free tests pass. Within a minute, CPU 57.8 → 51.5 °C,
+  PCH 52 → 45 °C, TB ~50 → 45 °C and bottom case 40 → 38.5 °C.
+- **Pending:** attended S3 and USB-C hotplug with L1 enabled.
+
 ## Next checks
 
-1. Repeat the ASPM comparison with more battery headroom, settling and longer
-   measurement phases. Validate hotplug and **S3 with L1 enabled** separately
-   before considering persistence. [Procedure](docs/ASPM-EXPERIMENT.md).
+1. Attended S3 (`tools/run-s3-test.sh`) and right/left USB-C hotplug with
+   Thunderbolt L1 enabled; watch for AER/PCIe errors.
 2. Validate headphone output, Bluetooth pairing, left-side USB-C and docks.
 3. Monitor occasional early S3 wakes and trackpad phantom clicks.
 4. **Before a kernel 7.3+ update:** port/test the audio package or remove it;

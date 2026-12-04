@@ -12,7 +12,8 @@
 #       [1e] lid OPEN at suspend: disable LID0 S3 wake (its GPE 0x6F/GPD2 line, shared with
 #       EC/ADP1/BLTH, asserts right after S3 entry -> 3 s "instant wake"); lid-closed suspends unchanged.
 # post: [1c] FIRST: ASOC.SOCW(1) (T1 keeps the Touch Bar dark after S3 without it);
-#       Thunderbolt rescan; rebind Wi-Fi (NVRAM via firmware_class.path karg);
+#       Thunderbolt rescan (+ re-apply internal TB ASPM L1 if macbook-tb-aspm.service is active);
+#       rebind Wi-Fi (NVRAM via firmware_class.path karg);
 #       [1b] restore XHC1 wake to what it was;
 #       [1c] re-send Touch Bar mode (driver cache is stale after reset-resume):
 #       idle_timeout -2 then back to its saved value.
@@ -93,6 +94,10 @@ pre)
 post)
   socw 1 post
   "$TB" post suspend
+  if systemctl -q is-active macbook-tb-aspm.service 2>/dev/null && [[ -x /usr/local/sbin/macbook-tb-aspm ]]; then
+    if /usr/local/sbin/macbook-tb-aspm enable >/dev/null 2>&1; then log "post: re-applied Thunderbolt ASPM L1"
+    else log "post: WARNING could not re-apply Thunderbolt ASPM L1"; fi
+  fi
   if [[ -f $STATE/wifi ]]; then
     while read -r a; do
       [[ -n $a && ! -e /sys/bus/pci/devices/$a/driver ]] || continue

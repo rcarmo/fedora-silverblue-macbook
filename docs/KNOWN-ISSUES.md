@@ -15,7 +15,7 @@ its limits and the rules that prevent known failures.
 | Rebind the HDA controller (`00:1f.3`) or reload `snd_hda_codec_cs8409` after sleep | S3 resets the codec subsystem ID; the Apple path can be lost until reboot. |
 | Play audio directly to `hw:0,0` / `plughw:0,0` | No hardware volume protection; potentially very loud. Use PipeWire at low software volume. |
 | Treat this audio package as kernel-independent | It only builds for **7.2.x**. Port/test or remove it before a 7.3+ deployment. |
-| Copy blanket PCI/D3cold hooks or force ASPM globally | Device capability alone does not establish safety. Keep experiments separate from installation. |
+| Copy blanket PCI/D3cold hooks or force ASPM globally | Device capability alone does not establish safety. The kit's `macbook-tb-aspm` touches only six internal TB links. |
 
 ## Working, with caveats
 
@@ -78,9 +78,13 @@ See the [sleep guide](SLEEP.md) for normal behavior and testing.
 - A composefs `systemd-remount-fs` failure can be expected on this Silverblue
   installation; do not make `/usr` writable to “fix” driver installation.
 
-## ASPM is still experimental
+## Thunderbolt ASPM L1 is enabled but not fully validated
 
-The short trial reduced awake draw by ~1.6 W and restored the original settings.
-It did **not** validate hotplug or S3 with L1 enabled. No persistent ASPM helper
-is installed. Start with the [results and limitations](ASPM-RESULTS.md), not a
-community boot service or `pcie_aspm=force` command.
+Since 2026-12-04 `macbook-tb-aspm.service` sets L1 on the six internal Alpine Ridge
+links at boot. The sleep hook re-applies it after resume. **S3 and USB-C hotplug
+with L1 enabled have not yet had an attended test.** If resume or hotplug
+regresses, run `systemctl disable --now macbook-tb-aspm` first. Do not use
+`pcie_aspm=force`. See [Power Saver & thermals](POWER-THERMALS.md).
+
+The `macbook-fan-floor` service only raises SMC minimum RPM and never takes manual
+fan control. Stop it to return to stock fan behavior.

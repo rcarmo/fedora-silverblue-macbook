@@ -24,11 +24,11 @@ if grep -q '^macaddr=00:90:4c:0d:f4:3e$' "$NV"; then   # public placeholder -> r
   mac=$(od -An -N5 -tx1 /dev/urandom | tr -s ' ' ':' | sed 's/^:/02:/')
   sed -i "s/^macaddr=.*/macaddr=$mac/" "$NV"; echo "Wi-Fi NVRAM macaddr set to $mac"
 fi
-restorecon -RF /etc/firmware/macbook-wifi $(cat "$R/installed.txt")
+restorecon -RF /etc/firmware/macbook-wifi /etc/tuned/profiles/macbook-powersave $(cat "$R/installed.txt")
 # SELinux type for the optional per-kernel SOCW fallback directory (akmod copy is used first)
 semanage fcontext -l -C | grep -q 'macbook-t1-socw' || semanage fcontext -a -t modules_object_t "/usr/local/lib/macbook-t1-socw(/.*)?"
 systemctl daemon-reload
-systemctl enable macbook-usbc-runtime.service
+systemctl enable macbook-usbc-runtime.service macbook-tb-aspm.service macbook-fan-floor.service
 udevadm control --reload
 echo "Installed $(wc -l < "$R/installed.txt") files; receipt + backups: $R"
 echo "Next: README.md steps (rpm-ostree packages, kargs, initramfs, reboot), then tools/audit.sh"

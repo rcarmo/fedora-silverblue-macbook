@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Hardware-free tests for TuneD profile, internal TB ASPM L1 and SMC fan floor."""
+import configparser
+import importlib.machinery
+import importlib.util
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+KIT_FILES = ROOT / 'rebuild-kit/files'
+
+
+def load_script(name, rel_path):
+    # Never write __pycache__ into rebuild-kit/files (breaks SHA256SUMS / installs stray files).
+    sys.dont_write_bytecode = True
+    path = ROOT / rel_path
+    loader = importlib.machinery.SourceFileLoader(name, str(path))
+    spec = importlib.util.spec_from_loader(name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+tb_aspm = load_script('macbook_tb_aspm', 'rebuild-kit/files/usr/local/sbin/macbook-tb-aspm')
+fan_floor = load_script('macbook_fan_floor', 'rebuild-kit/files/usr/local/sbin/macbook-fan-floor')
+
+
+class TbAspmTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name)
+        self.pci = base / 'pci'
+        self.pci.mkdir()
+        self.dmi = base / 'product_name'
+        self.dmi.write_text('MacBookPro13,2\n')
+        self.registers = {}
+        self.writes = []
+
+        for p in (
+            patch.object(tb_aspm, 'PCI', self.pci),
+            patch.object(tb_aspm, 'DMI_PRODUCT', self.dmi),
+            patch.object(tb_aspm, 'run', side_effect=self.fake_setpci),
+            patch.object(tb_aspm.os, 'geteuid', return_value=0),
+            patch.object(tb_aspm, 'log', lambda *a, **k: None),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+
+        # Build realistic dual Alpine Ridge topology (6 internal links, 4 external ports).
+        for idx, (root_bdf, root_id) in enumerate(sorted(tb_aspm.ROOTS.items())):
+            up_bus = 0x03 if idx == 0 else 0x79
+            sw_bus = up_bus + 1
+            nhi_bus = sw_bus + 1
+            xhci_bus = 0x2c if idx == 0 else 0xa2
+            root = self.make_dev(base / f'tree{idx}' / root_bdf, root_id, 4)
+            up = self.make_dev(root / f'0000:{up_bus:02x}:00.0', '8086:1578', 5)
+            d0 = self.make_dev(up / f'0000:{sw_bus:02x}:00.0', '8086:15d3', 6)
+            self.make_dev(d0 / f'0000:{nhi_bus:02x}:00.0', '8086:15d2', 0)
+            self.ext1 = self.make_dev(up / f'0000:{sw_bus:02x}:01.0', '8086:15d3', 6)
+            d2 = self.make_dev(up / f'0000:{sw_bus:02x}:02.0', '8086:15d3', 6)
+            self.make_dev(d2 / f'0000:{xhci_bus:02x}:00.0', '8086:15d4', 0)
+            self.make_dev(up / f'0000:{sw_bus:02x}:04.0', '8086:15d3', 6)
+
+    def make_dev(self, real_path, dev_id, pcie_type, ctl=0x0140):
+        real_path.mkdir(parents=True)
+        vid, did = dev_id.split(':')
+        (real_path / 'vendor').write_text(f'0x{vid}\n')
+        (real_path / 'device').write_text(f'0x{did}\n')
+        (self.pci / real_path.name).symlink_to(real_path)
+        self.registers[real_path.name] = {
+            'CAP_EXP+02.w': pcie_type << 4,
+            'CAP_EXP+0c.L': 0x00000800,
+            'CAP_EXP+10.w': ctl,
+        }
+        return real_path
+
+    def fake_setpci(self, cmd, _flag, bdf, reg):
+        self.assertEqual(cmd, '/usr/sbin/setpci')
+        if '=' in reg:
+            key, rhs = reg.split('=')
+            val, mask = (int(x, 16) for x in rhs.split(':'))
+            self.assertEqual(key, 'CAP_EXP+10.w')
+            self.assertEqual(mask, 0x0002)
+            self.writes.append((bdf, val))
+            self.registers[bdf][key] = (self.registers[bdf][key] & ~mask) | (val & mask)
+            return ''
+        width = 4 if reg.endswith('.w') else 8
+        return f'{self.registers[bdf][reg]:0{width}x}'
+
+    def test_discovers_six_internal_links_and_preserves_other_bits(self):
+        self.assertEqual(tb_aspm.status_report()['all_enabled'], False)
+        summary = tb_aspm.apply_links(enable=True)
+        self.assertEqual(summary['links'], 6)
+        self.assertEqual(summary['functions'], 12)
+        self.assertEqual(summary['changed'], 12)
+        self.assertTrue(tb_aspm.status_report()['all_enabled'])
+        # Unrelated LnkCtl bits (0x0140) are preserved.
+        self.assertEqual(self.registers['0000:00:1c.4']['CAP_EXP+10.w'], 0x0142)
+
+        off = tb_aspm.apply_links(enable=False)
+        self.assertEqual(off['changed'], 12)
+        self.assertFalse(tb_aspm.status_report()['all_enabled'])
+        self.assertEqual(self.registers['0000:00:1c.4']['CAP_EXP+10.w'], 0x0140)
+
+    def test_ignores_external_alpine_ridge_dock_on_hotplug_port(self):
+        # Attach an external TB3 dock with identical Alpine Ridge IDs under external slot 01.0.
+        dock_up = self.make_dev(self.ext1 / '0000:80:00.0', '8086:1578', 5)
+        dock_dn = self.make_dev(dock_up / '0000:81:02.0', '8086:15d3', 6)
+        dock_xhci = self.make_dev(dock_dn / '0000:82:00.0', '8086:15d4', 0)
+
+        summary = tb_aspm.apply_links(enable=True)
+        self.assertEqual(summary['links'], 6)
+        touched = {bdf for bdf, _ in self.writes}
+        self.assertNotIn(self.ext1.name, touched)
+        self.assertNotIn(dock_up.name, touched)
+        self.assertNotIn(dock_dn.name, touched)
+        self.assertNotIn(dock_xhci.name, touched)
+
+    def test_readback_mismatch_raises(self):
+        def broken_setpci(cmd, flag, bdf, reg):
+            if '=' in reg:
+                return ''
+            return self.fake_setpci(cmd, flag, bdf, reg)
+
+        with patch.object(tb_aspm, 'run', side_effect=broken_setpci):
+            with self.assertRaises(RuntimeError):
+                tb_aspm.apply_links(enable=True)
+
+    def test_non_macbook_model_is_safe_noop(self):
+        self.dmi.write_text('OtherLaptop\n')
+        self.assertEqual(tb_aspm.main(['enable']), 0)
+        self.assertEqual(self.writes, [])
+
+
+class FanFloorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name)
+        self.platform = base / 'platform'
+        self.smc = self.platform / 'applesmc.768'
+        self.smc.mkdir(parents=True)
+        self.dmi = base / 'product_name'
+        self.dmi.write_text('MacBookPro13,2\n')
+
+        for p in (
+            patch.object(fan_floor, 'PLATFORM', self.platform),
+            patch.object(fan_floor, 'DMI_PRODUCT', self.dmi),
+            patch.object(fan_floor.os, 'geteuid', return_value=0),
+            patch.object(fan_floor, 'log', lambda *a, **k: None),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+
+        sensors = {
+            1: ('Ts0S', 34000),
+            2: ('Ts1S', 34200),
+            3: ('Th1H', 43000),
+            4: ('TC0F', 50000),
+            5: ('TW0P', -127000),  # unpopulated sentinel
+        }
+        for idx, (label, millic) in sensors.items():
+            (self.smc / f'temp{idx}_label').write_text(f'{label}\n')
+            (self.smc / f'temp{idx}_input').write_text(f'{millic}\n')
+
+        for idx, (mn, mx) in ((1, (1250, 6336)), (2, (1350, 6864))):
+            (self.smc / f'fan{idx}_input').write_text(f'{mn}\n')
+            (self.smc / f'fan{idx}_min').write_text(f'{mn}\n')
+            (self.smc / f'fan{idx}_max').write_text(f'{mx}\n')
+            (self.smc / f'fan{idx}_manual').write_text('0\n')
+
+    def test_hysteresis_and_sentinel_filtering(self):
+        mapping = fan_floor.discover_sensors(self.smc)
+        t = fan_floor.read_telemetry(self.smc, mapping)
+        self.assertEqual(t, {'skin_c': 34.2, 'fin_c': 43.0, 'cpu_c': 50.0})
+        self.assertEqual(fan_floor.choose_step(0, t), 0)
+
+        # Warm bottom case (39.8 C) jumps straight to step 3 (2950 / 3190 RPM).
+        step = fan_floor.choose_step(0, {'skin_c': 39.8, 'fin_c': 48.5, 'cpu_c': 57.0})
+        self.assertEqual(step, 3)
+
+        # Cooling to 38.4 C stays in step 3 (hysteresis exit is <= 38.0 C).
+        self.assertEqual(fan_floor.choose_step(step, {'skin_c': 38.4, 'fin_c': 48.0, 'cpu_c': 55.0}), 3)
+
+        # Cooling to 37.5 C / fin 47.5 C drops one step to step 2 (2350 / 2540 RPM).
+        step = fan_floor.choose_step(step, {'skin_c': 37.5, 'fin_c': 47.5, 'cpu_c': 55.0})
+        self.assertEqual(step, 2)
+
+        # Fully cool returns to step 0 (1250 / 1350 RPM).
+        self.assertEqual(fan_floor.choose_step(step, {'skin_c': 34.0, 'fin_c': 42.0, 'cpu_c': 49.0}), 0)
+
+    def test_never_modifies_manual_flag_and_respects_manual_override(self):
+        (self.smc / 'fan1_manual').write_text('1\n')
+        fan_floor.apply_floor(self.smc, (2350, 2540))
+        self.assertEqual((self.smc / 'fan1_min').read_text().strip(), '1250')
+        self.assertEqual((self.smc / 'fan2_min').read_text().strip(), '2540')
+        self.assertEqual((self.smc / 'fan1_manual').read_text().strip(), '1')
+        self.assertEqual((self.smc / 'fan2_manual').read_text().strip(), '0')
+
+
+class FanFloorCliTests(FanFloorTests):
+    def test_daemon_command_dispatches_to_loop(self):
+        with patch.object(fan_floor, 'daemon_loop') as loop:
+            self.assertEqual(fan_floor.main(['daemon', '--interval', '7']), 0)
+        loop.assert_called_once_with(7.0)
+
+    def test_status_and_reset_commands(self):
+        self.assertEqual(fan_floor.main(['status']), 0)
+        (self.smc / 'fan1_min').write_text('2350\n')
+        self.assertEqual(fan_floor.main(['reset']), 0)
+        self.assertEqual((self.smc / 'fan1_min').read_text().strip(), '1250')
+
+
+class TunedProfileTests(unittest.TestCase):
+    def test_ppd_and_powersave_profile_parse_cleanly(self):
+        ppd = configparser.ConfigParser()
+        ppd.optionxform = str
+        ppd.read(KIT_FILES / 'etc/tuned/ppd.conf')
+        self.assertEqual(ppd['profiles']['power-saver'], 'macbook-powersave')
+        self.assertEqual(ppd['profiles']['balanced'], 'balanced')
+        self.assertEqual(ppd['battery']['balanced'], 'balanced-battery')
+
+        # Must parse identically even with Python's default ('=', ':') delimiters.
+        prof = configparser.ConfigParser()
+        prof.optionxform = str
+        prof.read(KIT_FILES / 'etc/tuned/profiles/macbook-powersave/tuned.conf')
+        self.assertEqual(prof['main']['include'], 'powersave')
+        self.assertEqual(prof['cpu']['boost'], '0')
+        self.assertEqual(prof['cpu']['max_perf_pct'], '55')
+        self.assertEqual(prof['cpu']['energy_performance_preference'], 'power')
+        sysfs_items = dict(prof['sysfs'])
+        for key in sysfs_items:
+            self.assertTrue(key.startswith('/sys/'), f'Invalid sysfs key: {key}')
+            self.assertNotIn(':', key, f'Colon in sysfs key splits under ConfigParser: {key}')
+        self.assertEqual(
+            sysfs_items['/sys/class/powercap/intel-rapl?0/constraint_0_power_limit_uw'],
+            '10000000',
+        )
+
+
+if __name__ == '__main__':
+    unittest.main()

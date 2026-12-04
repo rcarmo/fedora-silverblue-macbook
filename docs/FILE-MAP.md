@@ -26,8 +26,9 @@ Run from the checkout; read each guide's prerequisites before privileged use.
 | `tools/run-s3-test.sh` | Attended **real S3** test; writes a record under `sleep/tests/` |
 | `tools/aspm-experiment.py` | Inspect/sample read-only, or explicitly opted-in reversible L1 trial/recovery |
 | `packaging/tests/test-touchbar-idle.py` | Mocked worker/input regression test |
-| `tools/tests/` | Hardware-free ASPM, LG brightness and maintained-documentation tests |
+| `tools/tests/` | Hardware-free ASPM, power/thermal, LG brightness and maintained-documentation tests |
 | `tools/install-lg-brightness.sh` | Install only the LG command, launcher and seat-access rule |
+| `tools/install-power-thermals.sh` | Install/enable Power Saver profile, internal TB ASPM L1 and fan floor; [guide](POWER-THERMALS.md) |
 | `rebuild-kit/files/usr/local/bin/lg-brightness` | Canonical LG brightness CLI/GTK4 fallback; [guide](LG-BRIGHTNESS.md) |
 | `extensions/lg-brightness@macbook-fedora-audit/` | GNOME Shell 50 Quick Settings slider and asynchronous controller |
 | `tools/install-lg-brightness-extension.sh` | Per-user extension install/enable queue; no root or session restart |
@@ -78,6 +79,7 @@ The [Touch Bar follow-up](T1-IDLE-AND-ASPM.md) identifies the later idle-fix sou
 - `/var/lib/macbook-sleep-phase1*-*`: historical phase receipts.
 - `/var/lib/macbook-wifi-recovery/`, `/var/lib/macbook-usb-runtime-*`: older receipts.
 - `/var/lib/macbook-aspm-experiment/`: root-only trial plans, CSVs and undo state.
+- `/var/lib/macbook-power-thermals-*`: power/thermal installer receipts and backups.
 - `/usr/local/lib/macbook-t1-socw/<kernel>/`: optional old fallback module,
   superseded by the akmod. Its SELinux label must be `modules_object_t` if used.
 

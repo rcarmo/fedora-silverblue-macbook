@@ -33,7 +33,10 @@ Other deployments need their own compatibility and hardware checks.
 | `files/usr/local/sbin/macbook-sleep-hook` | Wi-Fi, Thunderbolt, wake masks and T1 sleep/wake coordination |
 | `files/usr/local/sbin/macbook-thunderbolt-remove-rescan` | Remove TB upstream ports before S3; rescan after resume |
 | UPower configuration | Critical battery action: power off, not suspend |
-| `install-files.sh` | Install/label configuration, keep backups and enable USB-C service |
+| TuneD `ppd.conf` + `macbook-powersave` profile | Power Saver that actually caps RAPL/CPU/iGPU on this Mac; [details](../docs/POWER-THERMALS.md) |
+| `macbook-tb-aspm` + service | ASPM L1 on the six internal Alpine Ridge links (boot + post-resume) |
+| `macbook-fan-floor` + service | Stepped SMC minimum-fan floor; never manual mode |
+| `install-files.sh` | Install/label configuration, keep backups and enable USB-C, TB ASPM and fan-floor services |
 
 Verify before installing:
 
@@ -49,6 +52,5 @@ The optional GNOME LG brightness extension is installed separately per user via
 installs its backend, permission rule and GTK fallback. See the [LG guide](../docs/LG-BRIGHTNESS.md).
 Backups/receipt are written to `/var/lib/macbook-rebuild-kit-*`.
 
-**Not included:** ASPM register changes, TLP tuning, a Wi-Fi watchdog or personal
-GNOME preferences. The [ASPM experiment](../docs/ASPM-EXPERIMENT.md) remains opt-in
-and nonpersistent. Historical sleep phase installers are not required.
+**Not included:** TLP tuning, a Wi-Fi watchdog, ASPM on NVMe/Wi-Fi/external
+ports, or personal GNOME preferences. Historical sleep phase installers are not required.
