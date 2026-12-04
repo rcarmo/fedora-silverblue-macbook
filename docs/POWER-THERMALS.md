@@ -100,6 +100,31 @@ Battery draw stayed ~15 W during this sample because Firefox was busy (~0.8 core
 This is a temperature result, not an idle-power benchmark. For L1 alone, see
 [ASPM results](ASPM-RESULTS.md).
 
+## Thunderbolt in Balanced and Performance
+
+The two halves of this setup are independent:
+
+| Part | Active when |
+|---|---|
+| `macbook-powersave` caps (CPU 55%, RAPL 10/15 W, iGPU 650 MHz, HDA 5 s, Touch Bar 60 s) | **Only** while GNOME Power Saver is selected; TuneD restores defaults on switch |
+| Internal TB ASPM L1 (`macbook-tb-aspm.service`) | **All** power modes, from boot and after resume |
+| Fan floor (`macbook-fan-floor.service`) | All power modes |
+| USB-C root-hub hotplug workaround | All power modes (unchanged) |
+
+Thunderbolt and USB-C work the same way in every mode. Power Saver does not block
+them. Sustained heavy Thunderbolt work (high-resolution external displays, fast
+storage) can be slower in Power Saver, because the package and iGPU are capped.
+
+L1 is set only on the internal links; external ports and attached devices are
+never written. Links leave L1 automatically on traffic, so bandwidth is
+unaffected; wake-up adds at most microseconds of latency. Hotplug and S3 with
+L1 are still pending attended validation (below). If USB-C detection or resume
+misbehaves, restore firmware defaults in every mode with:
+
+```bash
+sudo systemctl disable --now macbook-tb-aspm
+```
+
 ## Not yet validated
 
 - **S3 with L1 enabled** and USB-C hotplug with L1 enabled. The resume hook
