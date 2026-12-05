@@ -497,6 +497,7 @@ sleep/tests/test-20261101-193426/journal.log
 sleep/tests/test-20261101-193556/journal.log
 sleep/tests/test-20261101-194213/journal.log
 sleep/tests/test-20261101-194544/journal.log
+sleep/tests/test-20261205-142315/journal.log
 tools/logs/aspm-after-short-trial-20261110.log
 tools/logs/aspm-inspect-20261110.log
 tools/logs/aspm-pre-short-trial-20261110.log

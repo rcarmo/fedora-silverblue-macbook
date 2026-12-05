@@ -15,7 +15,7 @@ ee2df37f0e2494311345d0bc60301ed3283dbc02ffe48a46dbdca2313f1cfabc  ./files/etc/ud
 8ebeaa8c9c9d454c3d40c0bad0780e1b878d47248bc0f08ae2c5ac689769b472  ./files/etc/udev/rules.d/99-macbook-usbc-runtime.rules
 59a0fa25abd61fb54eaa31908a355f768c28ec920633b7d6d76367b9a3287c11  ./files/etc/UPower/UPower.conf.d/90-macbook-critical-poweroff.conf
 f04f277e55d2df2c17eddd1f1a43a1fb6790241a7b9aefd8ebbab47d99278601  ./files/usr/local/bin/lg-brightness
-97616201276ae274e9999afb27a895603e6bd592d0231f263e2d4c4163708ee9  ./files/usr/local/sbin/macbook-fan-floor
+e5f4f812d1c791d628a39d40134c408a9500427b94e884d1bf486a6a68bdff45  ./files/usr/local/sbin/macbook-fan-floor
 06b81db484c23bf4aabda02c28385778d0c22ae94fc255e37a6e3b2f8601928c  ./files/usr/local/sbin/macbook-sleep-hook
 fbbe8216fc55df18ac1555b2f3cbd2dd7a7091126ab88e8947b45f9689821c3f  ./files/usr/local/sbin/macbook-tb-aspm
 652f92d799790411153eb5fd9002a84a6e912593a1f985cfee0e03c01adc3a47  ./files/usr/local/sbin/macbook-thunderbolt-remove-rescan

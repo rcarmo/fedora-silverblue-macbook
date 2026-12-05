@@ -1,6 +1,6 @@
 # Current status
 
-Last updated **2026-12-05** (booted 44.20261205.0 / 7.2.15; attended hardware checks pending). This describes the reference machine, not a support
+Last updated **2026-12-05**: Fedora 45 (45.20261205.0 / 7.3.6-300.fc45) booted and accepted on hardware. This describes the reference machine, not a support
 guarantee for other MacBooks. Start with the [project overview](README.md) or
 [installation guide](docs/CLEAN-INSTALL.md).
 
@@ -53,8 +53,9 @@ Running 45.20261205.0 / kernel 7.3.6-300.fc45, GNOME 51.1. Booted audit:
 **0 failures**. Audio (Apple path, hda-7.3 tree), Touch Bar, Wi-Fi, Thunderbolt and
 the LG extension all came up. The fan floor needed a port for 7.3's `applesmc`
 hwmon ABI. The F44 7.2.15 deployment is pinned as fallback.
-**Pending:** [attended acceptance](docs/FEDORA-45.md#attended-acceptance-on-f45),
-speakers first.
+**Attended acceptance passed:** speakers, microphone, Touch Bar, deep S3 on battery
+in Power Saver, and USB-C hotplug on both sides with L1 on.
+[Results](docs/FEDORA-45.md#attended-acceptance-2026-12-05--passed).
 
 ## Device-preparation audit — 2026-12-05
 

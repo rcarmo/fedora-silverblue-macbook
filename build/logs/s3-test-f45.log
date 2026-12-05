@@ -1,0 +1,39 @@
+Power: battery (77%)
+rtcwake: wakeup using /dev/rtc0 at Sat Dec  5 14:28:17 2026
+Suspending now; RTC wake in 300s. Hands off for 10 s.
+Dec 05 14:23:17.928412 fedora macbook-sleep[10777]: pre: mem_sleep: s2idle [deep]
+Dec 05 14:23:17.988099 fedora macbook-sleep[10798]: pre: NVMe 0000:01:00.0 d3cold_allowed=0
+Dec 05 14:23:18.739664 fedora macbook-sleep[10827]: pre: unbound Wi-Fi 0000:02:00.0
+Dec 05 14:23:19.154833 fedora macbook-sleep[10902]: pre: cleared Thunderbolt ASPM L1 for sleep
+Dec 05 14:23:19.495288 fedora thunderbolt-remove-rescan[10970]: pre/suspend: removed 0000:03:00.0 (under 0000:00:1c.4)
+Dec 05 14:23:19.672757 fedora thunderbolt-remove-rescan[11018]: pre/suspend: removed 0000:79:00.0 (under 0000:00:1d.0)
+Dec 05 14:23:19.728542 fedora thunderbolt-remove-rescan[11036]: pre/suspend: removed 2 upstream port(s), skipped 0; xhci=1 pci=18 links: 0000:00:1c.4=8.0 GT/s PCIe 0000:00:1d.0=8.0 GT/s PCIe
+Dec 05 14:23:19.820187 fedora thunderbolt-remove-rescan[11081]: pre/suspend: S3 wake: 0000:00:1c.0=disabled 0000:00:1c.4=disabled 0000:00:1d.0=disabled 0000:00:1d.3=disabled
+Dec 05 14:23:19.834158 fedora thunderbolt-remove-rescan[11088]: pre/suspend: settled in 8 ms
+Dec 05 14:23:19.856482 fedora macbook-sleep[11099]: pre: XHC1 wake was enabled, now disabled
+Dec 05 14:23:19.877731 fedora macbook-sleep[11105]: pre: lid open - LID0 wake now *disabled (wake with keyboard/power button)
+Dec 05 14:23:19.884804 fedora macbook-sleep[11107]: pre: acpi wake enabled: ARPT(S4) SPIT(S3)
+Dec 05 14:23:19.889055 fedora kernel: macbook_t1_socw: evaluating SOCW(0)
+Dec 05 14:23:19.942097 fedora kernel: macbook_t1_socw: SOCW(0) sent T1 sleep, result 0
+Dec 05 14:23:19.950309 fedora macbook-sleep[11111]: pre: SOCW(0) ok (ok=1 failed=0)
+Dec 05 14:23:19.953603 fedora macbook-sleep[11112]: pre: done
+Dec 05 14:23:20.004104 fedora kernel: PM: suspend entry (deep)
+Dec 05 14:24:52.744552 fedora kernel: ACPI: PM: Low-level resume complete
+Dec 05 14:24:52.745054 fedora kernel: Timekeeping suspended for 91.000 seconds
+Dec 05 14:24:52.745548 fedora kernel: ACPI: PM: Waking up from system sleep state S3
+Dec 05 14:24:52.782686 fedora kernel: PM: noirq resume of devices complete after 11.753 msecs
+Dec 05 14:24:53.043239 fedora kernel: apple-touchbar 0003:1D6B:0301.000A: tb: Touchbar resumed.
+Dec 05 14:24:53.044687 fedora kernel: apple-touchbar 0003:1D6B:0301.000A: tb: Touchbar resumed.
+Dec 05 14:24:53.123818 fedora kernel: PM: suspend exit
+Dec 05 14:24:53.123924 fedora kernel: macbook_t1_socw: evaluating SOCW(1)
+Dec 05 14:24:53.126497 fedora kernel: macbook_t1_socw: SOCW(1) sent T1 wake, result 0
+Dec 05 14:24:53.142669 fedora macbook-sleep[11145]: post: SOCW(1) ok (ok=2 failed=0)
+Dec 05 14:24:53.618193 fedora thunderbolt-remove-rescan[11182]: post/suspend: tree back after attempt 1 (~0 ms): xhci=3 pci=32 links: 0000:00:1c.4=8.0 GT/s PCIe 0000:00:1d.0=8.0 GT/s PCIe
+Dec 05 14:24:54.049393 fedora macbook-sleep[11274]: post: re-applied Thunderbolt ASPM L1
+Dec 05 14:24:54.162848 fedora macbook-sleep[11282]: post: rebound Wi-Fi 0000:02:00.0
+Dec 05 14:24:54.188637 fedora macbook-sleep[11289]: post: LID0 wake restored: *enabled
+Dec 05 14:24:54.202218 fedora macbook-sleep[11294]: post: XHC1 wake enabled; pm_wakeup_irq=
+Dec 05 14:24:54.483662 fedora kernel: brcmfmac: brcmf_c_preinit_dcmds: Firmware: BCM43602/2 wl0: Nov 10 2015 06:38:10 version 7.35.177.61 (r598657) FWID 01-ea662a8c
+Dec 05 14:24:55.215383 fedora macbook-sleep[11386]: post: Touch Bar mode re-sent via /sys/bus/hid/drivers/apple-touchbar/0003:1D6B:0301.000A (idle_timeout -2 -> 60)
+Dec 05 14:24:55.219951 fedora macbook-sleep[11387]: post: done
+Saved: /var/home/me/macbook-fedora-audit/sleep/tests/test-20261205-142315

@@ -39,7 +39,8 @@ See the [sleep guide](SLEEP.md) for normal behavior and testing.
 
 - Trackpad phantom clicks / libinput “Touch jump” reports remain unresolved.
   Tap-to-click was disabled for isolation, not established as a fix.
-- Internal microphone works but is quiet. Headphone output is untested.
+- Internal microphone works. On F45 at 100% capture: speech about −28 dBFS over a
+  −60 dBFS floor, with a click as capture opens. Headphone output is untested.
 - Camera works in Firefox; GNOME Camera crashes on this installation.
 - Touch Bar idle blanking, input restore, keys, Fn switching and post-S3 operation
   are verified with 0.1.20261110. [Patch details](T1-IDLE-AND-ASPM.md).

@@ -89,6 +89,20 @@ Everything needed to rebase is prepared and tested **except on hardware**.
   crash-looped until it was ported. It now supports both layouts and still never
   enables manual mode; it tracked 2950/3190 → 2350/2540 RPM correctly.
 
+## Attended acceptance (2026-12-05) — passed
+
+| Check | Result |
+|---|---|
+| Speakers (7.3 audio path) | Left and right tones heard through PipeWire at normal volume; no distortion reported. Stream reached `CS8409/CS42L83`, PCM `RUNNING` |
+| Microphone | Both channels: noise floor about −60 dBFS, speech about −28 dBFS; speech never clipped. A click when capture opens clips in the first 0.5 s only |
+| Touch Bar | Keys, Fn layer and 60 s Power Saver idle blank/restore confirmed |
+| Deep S3 (battery, Power Saver) | `PM: suspend entry (deep)`. L1 cleared before sleep; SOCW(0)/(1) OK; Thunderbolt back on attempt 1 (both links 8.0 GT/s); L1 re-applied; Wi-Fi rebound; audio Apple re-init ran; tones heard after resume; Touch Bar resumed with its 60 s timeout. The wake at 91 s was a trackpad touch (lid open: keyboard/trackpad are wake sources) |
+| USB-C hotplug (Power Saver, L1 on) | LG UltraFine on right and left ports: picture, USB devices and the GNOME 51 LG slider worked. No AER/PCIe errors; L1 stayed on all links. LG hub port-2 enumeration errors also occur on F44 |
+| Wi-Fi | Connected (2.4 GHz network "<home>"); 5 GHz home network is WPA3-only (unsupported firmware) |
+| Fans | Floor tracked exactly. 0 RPM at the stock floor after boot/resume is SMC idle behaviour; the service now warns only if a *raised* floor is ignored for 60 s |
+
+Test record: `sleep/tests/test-20261205-142315/`.
+
 ## Attended acceptance on F45
 
 The first F45 boot runs the 7.3 audio code for the first time. Check, in this order:

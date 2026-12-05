@@ -176,7 +176,9 @@ TBNOW=$(cat /sys/bus/hid/drivers/apple-touchbar/*/idle_timeout 2>/dev/null | sor
 # applesmc attributes: platform dir on <= 7.2, hwmon dir on 7.3+ (pwmN_enable: 1 manual, 2 auto)
 SMCD=$(ls -d /sys/devices/platform/applesmc.768 /sys/devices/platform/applesmc.768/hwmon/hwmon* 2>/dev/null | while read -r d; do [[ -e $d/fan1_input ]] && echo "$d"; done | head -1)
 FANS=$(cat "$SMCD/fan1_input" "$SMCD/fan2_input" 2>/dev/null | tr '\n' ' ')
-[[ $FANS == "0 0 " ]] && echo "  WARN SMC reports 0 RPM on both fans (see docs/POWER-THERMALS.md)" || echo "  info fans: $FANS RPM"
+FMIN=$(cat "$SMCD/fan1_min" "$SMCD/fan2_min" 2>/dev/null | tr '\n' ' ')
+if [[ $FANS == "0 0 " && $FMIN != "1250 1350 " ]]; then echo "  WARN SMC reports 0 RPM on both fans despite a raised floor ($FMIN) - see docs/POWER-THERMALS.md"
+else echo "  info fans: $FANS RPM (floor $FMIN; 0 RPM at the stock floor is normal SMC idle)"; fi
 if [[ $(tuned-adm active 2>/dev/null) == *macbook-powersave* ]]; then
   chk "systemctl is-active macbook-touchbar-idle.service" "Power Saver: macbook-touchbar-idle.service active"
   [[ $TBNOW == "60 " ]] && ok "Power Saver: Touch Bar idle_timeout 60" || echo "  info Touch Bar idle_timeout now: $TBNOW(60 expected unless user-set)"

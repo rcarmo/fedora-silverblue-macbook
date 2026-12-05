@@ -218,12 +218,14 @@ def daemon_loop(interval):
                     f'skin={telemetry["skin_c"]}C fin={telemetry["fin_c"]}C cpu={telemetry["cpu_c"]}C '
                     f'measured={read_rpm(smc)}')
             step = new_step
-            # The SMC has been seen reporting 0 RPM (input and target) with a floor set.
+            # 0 RPM at the stock floor is normal SMC idle behaviour (fans stop when cool).
+            # Anomaly: fans stay at 0 although we raised the floor (seen after a resume).
             rpm = read_rpm(smc)
-            if rpm and all(r == 0 for r in rpm):
+            raised = f1 > STOCK_MIN[0] or f2 > STOCK_MIN[1]
+            if rpm and all(r == 0 for r in rpm) and raised:
                 zero_since = zero_since or time.monotonic()
                 if not zero_warned and time.monotonic() - zero_since >= 60:
-                    log(f'WARNING: SMC reports 0 RPM on both fans for 60 s with floor {f1}/{f2} '
+                    log(f'WARNING: SMC reports 0 RPM on both fans for 60 s despite raised floor {f1}/{f2} '
                         f'(cpu={telemetry["cpu_c"]}C)', syslog.LOG_WARNING)
                     zero_warned = True
             else:
