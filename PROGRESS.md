@@ -54,8 +54,10 @@ as a local RPM, which rpm-ostree never upgrades from the repo. It is now
 repo-tracked (`rpm-ostree uninstall microsoft-edge-stable --install microsoft-edge-stable`),
 so future Edge updates arrive with normal upgrades. Staged: base, kernel and drivers
 unchanged; staged audit **0 failures**. Awaiting the user's reboot.
-**`/boot`:** 320 MB free before this reboot and about 55 MB after. The next update needs about 265 MB,
-so unpin obsolete recovery deployments first
+**`/boot`:** the four obsolete pinned recovery deployments (44.20261031.0 ×3, 44.1.7)
+were unpinned and removed with `ostree admin undeploy`, raising free space from 320 MB
+to 1,307 MB. Remaining: the staged Edge update, the booted F45 and the pinned F44
+44.20261205.0 / 7.2.15 fallback (`82b8ac130bcc`).
 ([maintenance](docs/KNOWN-ISSUES.md#installation-and-maintenance-traps)).
 
 ## Fedora 45 booted — 2026-12-05
