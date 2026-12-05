@@ -173,6 +173,15 @@ errors were logged.
   afterwards. The cause is unknown; whether the fans were physically stopped
   is unconfirmed. `macbook-fan-floor` now logs measured RPM and warns after
   60 s of 0 RPM with a floor set; the audit flags it too.
+- **Fans at 0 RPM after boot/resume.** The same pattern recurred after the F45
+  cold boot: both fans at 0 RPM, SMC target 0, automatic mode, CPU at 68–70 °C,
+  battery Full on AC. Fans started on their own within about 2 minutes, after
+  which the floor was followed exactly. This morning's episode ended right after
+  the battery switched from full to charging. The trigger is unknown; during the
+  window, minimum-speed writes are not honoured.
+- **Linux 7.3 `applesmc`:** attributes moved to `applesmc.768/hwmon/hwmonN/`
+  (`fanN_target`, `pwmN_enable` 1 = manual, 2 = automatic). `macbook-fan-floor`
+  and `tools/audit.sh` handle both layouts.
 - **Stock fan curve.** With the floor stopped, the SMC held minimum RPM with
   the CPU at 77–84 °C (`coretemp` agreed). That is Apple's default curve and
   the reason for the floor.

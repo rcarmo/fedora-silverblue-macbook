@@ -76,6 +76,19 @@ Everything needed to rebase is prepared and tested **except on hardware**.
 - The audited F44 deployment (`82b8ac130bcc`, 44.20261205.0 / 7.2.15) is
   **pinned** as the known-good fallback boot entry.
 
+## First boot (2026-12-05)
+
+- Booted 45.20261205.0 / 7.3.6-300.fc45; booted audit **0 failures**. All four Apple
+  modules load from `extra/` and match the audited builds. The Touch Bar boot guard
+  is on, and audio takes the Apple path with the same autoconfig as on F44
+  (speakers, headphone, internal and external mic). Thunderbolt (14 functions),
+  Wi-Fi and the LG extension on GNOME 51.1 all work.
+- **Fixed regression:** kernel 7.3 moved `applesmc` to the hwmon ABI. Attributes now
+  live in `applesmc.768/hwmon/hwmonN/`, `fanN_output` became `fanN_target` and
+  `fanN_manual` became `pwmN_enable` (1 manual, 2 automatic). The fan floor
+  crash-looped until it was ported. It now supports both layouts and still never
+  enables manual mode; it tracked 2950/3190 → 2350/2540 RPM correctly.
+
 ## Attended acceptance on F45
 
 The first F45 boot runs the 7.3 audio code for the first time. Check, in this order:

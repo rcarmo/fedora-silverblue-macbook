@@ -2,7 +2,8 @@
 """Dynamic Apple SMC minimum fan floor for MacBookPro13,2 chassis cooling.
 
 Safety contract:
-  - NEVER writes 1 to fan1_manual or fan2_manual. Apple's SMC retains full
+  - NEVER enables manual fan mode (fanN_manual on Linux <= 7.2, pwmN_enable=1 on
+    7.3+, where applesmc moved to the hwmon ABI). Apple's SMC retains full
     autonomous high-temperature control up to hardware max RPM at all times.
   - Only raises fan1_min / fan2_min when bottom skin (Ts0S/Ts1S), fin-stack
     (Th1H/Th2H), or CPU die (TC0F/TCXC/TCGC) sensors cross stepped thresholds,
@@ -55,10 +56,33 @@ def check_model():
 
 
 def find_smc():
-    candidates = sorted(PLATFORM.glob('applesmc*'))
-    if not candidates:
-        raise RuntimeError('applesmc sysfs directory not found')
-    return candidates[0]
+    """Directory holding fanN_*/tempN_* attributes.
+
+    Linux <= 7.2: /sys/devices/platform/applesmc.768/ (legacy attributes).
+    Linux 7.3+:   /sys/devices/platform/applesmc.768/hwmon/hwmonN/ (hwmon_device_register_with_info).
+    """
+    for platform_dir in sorted(PLATFORM.glob('applesmc*')):
+        if (platform_dir / 'fan1_input').exists():
+            return platform_dir
+        for hwmon_dir in sorted(platform_dir.glob('hwmon/hwmon*')):
+            if (hwmon_dir / 'fan1_input').exists():
+                return hwmon_dir
+    raise RuntimeError('applesmc fan attributes not found')
+
+
+def fan_manual(smc, index):
+    """1 if the fan is in manual mode, else 0 (legacy fanN_manual or hwmon pwmN_enable==1)."""
+    legacy = smc / f'fan{index}_manual'
+    if legacy.exists():
+        return int(text(legacy))
+    return 1 if text(smc / f'pwm{index}_enable') == '1' else 0
+
+
+def fan_target(smc, index):
+    for name in (f'fan{index}_output', f'fan{index}_target'):
+        if (smc / name).exists():
+            return int(text(smc / name))
+    return None
 
 
 def discover_sensors(smc):
@@ -144,7 +168,8 @@ def read_fans(smc):
             'input': int(text(smc / f'fan{index}_input')),
             'min': int(text(smc / f'fan{index}_min')),
             'max': int(text(smc / f'fan{index}_max')),
-            'manual': int(text(smc / f'fan{index}_manual')),
+            'target': fan_target(smc, index),
+            'manual': fan_manual(smc, index),
             'stock_min': stock,
         })
     return fans
@@ -155,9 +180,9 @@ def apply_floor(smc, rpm_pair):
         raise RuntimeError('Root privileges required to write applesmc fan*_min')
     changed = False
     for index, requested in enumerate(rpm_pair, start=1):
-        manual = text(smc / f'fan{index}_manual')
-        if manual != '0':
-            log(f'WARNING: fan{index}_manual={manual}; refusing to touch manual fan', syslog.LOG_WARNING)
+        manual = fan_manual(smc, index)
+        if manual:
+            log(f'WARNING: fan{index} is in manual mode; refusing to touch it', syslog.LOG_WARNING)
             continue
         hw_max = int(text(smc / f'fan{index}_max'))
         clamped = max(STOCK_MIN[index - 1], min(int(requested), hw_max))

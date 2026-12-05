@@ -239,6 +239,44 @@ class FanFloorTests(unittest.TestCase):
         self.assertEqual((self.smc / 'fan2_manual').read_text().strip(), '0')
 
 
+class FanFloorHwmonTests(unittest.TestCase):
+    """Linux 7.3+ layout: attributes under applesmc.768/hwmon/hwmonN, pwmN_enable instead of fanN_manual."""
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name)
+        self.platform = base / 'platform'
+        (self.platform / 'applesmc.768').mkdir(parents=True)
+        (self.platform / 'applesmc.768' / 'key_count').write_text('873\n')
+        self.smc = self.platform / 'applesmc.768' / 'hwmon' / 'hwmon3'
+        self.smc.mkdir(parents=True)
+        for p in (patch.object(fan_floor, 'PLATFORM', self.platform),
+                  patch.object(fan_floor.os, 'geteuid', return_value=0),
+                  patch.object(fan_floor, 'log', lambda *a, **k: None)):
+            p.start()
+            self.addCleanup(p.stop)
+        (self.smc / 'temp7_label').write_text('TC0F\n')
+        (self.smc / 'temp7_input').write_text('55000\n')
+        for idx, (mn, mx) in ((1, (1250, 6336)), (2, (1350, 6864))):
+            for name, val in (('input', 0), ('min', mn), ('max', mx), ('target', 0)):
+                (self.smc / f'fan{idx}_{name}').write_text(f'{val}\n')
+            (self.smc / f'pwm{idx}_enable').write_text('2\n')
+
+    def test_finds_hwmon_dir_and_maps_pwm_enable(self):
+        self.assertEqual(fan_floor.find_smc(), self.smc)
+        self.assertEqual(fan_floor.fan_manual(self.smc, 1), 0)
+        (self.smc / 'pwm1_enable').write_text('1\n')
+        self.assertEqual(fan_floor.fan_manual(self.smc, 1), 1)
+        fan_floor.apply_floor(self.smc, (2350, 2540))
+        self.assertEqual((self.smc / 'fan1_min').read_text().strip(), '1250')   # manual fan untouched
+        self.assertEqual((self.smc / 'fan2_min').read_text().strip(), '2540')
+        self.assertEqual((self.smc / 'pwm1_enable').read_text().strip(), '1')   # never written
+        self.assertEqual((self.smc / 'pwm2_enable').read_text().strip(), '2')
+        fans = fan_floor.read_fans(self.smc)
+        self.assertEqual([f['target'] for f in fans], [0, 0])
+        self.assertTrue(fan_floor.discover_sensors(self.smc))
+
+
 class FanFloorCliTests(FanFloorTests):
     def test_daemon_command_dispatches_to_loop(self):
         with patch.object(fan_floor, 'daemon_loop') as loop:

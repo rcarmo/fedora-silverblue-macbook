@@ -173,7 +173,9 @@ chk "[[ \$(systemctl is-enabled macbook-tb-aspm.service 2>/dev/null) == static ]
 chk "systemctl is-enabled macbook-fan-floor.service" "macbook-fan-floor.service enabled"
 chk "[[ \$(systemctl is-enabled macbook-touchbar-idle.service 2>/dev/null) == static ]]" "macbook-touchbar-idle.service static (TuneD-owned)"
 TBNOW=$(cat /sys/bus/hid/drivers/apple-touchbar/*/idle_timeout 2>/dev/null | sort -u | tr '\n' ' ')
-FANS=$(cat /sys/devices/platform/applesmc.768/fan1_input /sys/devices/platform/applesmc.768/fan2_input 2>/dev/null | tr '\n' ' ')
+# applesmc attributes: platform dir on <= 7.2, hwmon dir on 7.3+ (pwmN_enable: 1 manual, 2 auto)
+SMCD=$(ls -d /sys/devices/platform/applesmc.768 /sys/devices/platform/applesmc.768/hwmon/hwmon* 2>/dev/null | while read -r d; do [[ -e $d/fan1_input ]] && echo "$d"; done | head -1)
+FANS=$(cat "$SMCD/fan1_input" "$SMCD/fan2_input" 2>/dev/null | tr '\n' ' ')
 [[ $FANS == "0 0 " ]] && echo "  WARN SMC reports 0 RPM on both fans (see docs/POWER-THERMALS.md)" || echo "  info fans: $FANS RPM"
 if [[ $(tuned-adm active 2>/dev/null) == *macbook-powersave* ]]; then
   chk "systemctl is-active macbook-touchbar-idle.service" "Power Saver: macbook-touchbar-idle.service active"
@@ -189,7 +191,12 @@ else
   [[ $TBNOW != *"60 "* ]] && ok "not Power Saver: Touch Bar idle_timeout not left at 60 ($TBNOW)" || bad "not Power Saver: Touch Bar idle_timeout still 60"
   chk "/usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin)[\"any_enabled\"])'" "not Power Saver: internal Thunderbolt L1 (links + root ports) at firmware default (off)"
 fi
-chk "[[ \$(cat /sys/devices/platform/applesmc.768/fan1_manual) == 0 && \$(cat /sys/devices/platform/applesmc.768/fan2_manual) == 0 ]]" "applesmc fans remain in automatic SMC mode"
+if [[ -e $SMCD/fan1_manual ]]; then
+  chk "[[ \$(cat '$SMCD/fan1_manual') == 0 && \$(cat '$SMCD/fan2_manual') == 0 ]]" "applesmc fans remain in automatic SMC mode"
+else
+  chk "[[ \$(cat '$SMCD/pwm1_enable') == 2 && \$(cat '$SMCD/pwm2_enable') == 2 ]]" "applesmc fans remain in automatic SMC mode (pwm*_enable=2)"
+fi
+chk "systemctl is-active macbook-fan-floor.service" "macbook-fan-floor.service running"
 chk "systemctl cat systemd-suspend.service | grep -q 'macbook-sleep-hook pre'" "suspend drop-in active"
 chk "[[ \$(cat /sys/module/apple_ibridge/parameters/skip_acpi_power) == 1 ]]" "live skip_acpi_power=1"
 for f in /etc/systemd/sleep.conf.d/* /etc/systemd/system/systemd-suspend.service.d/* /etc/udev/rules.d/* /usr/local/sbin/* /etc/modprobe.d/* /etc/dracut.conf.d/*; do
