@@ -21,6 +21,9 @@ for entry in \
     '644 /etc/tuned/profiles/macbook-powersave/tuned.conf' \
     '755 /usr/local/sbin/macbook-tb-aspm' \
     '644 /etc/systemd/system/macbook-tb-aspm.service' \
+    '755 /usr/local/sbin/macbook-touchbar-idle' \
+    '644 /etc/systemd/system/macbook-touchbar-idle.service' \
+    '644 /etc/udev/rules.d/71-macbook-touchbar-idle.rules' \
     '755 /usr/local/sbin/macbook-fan-floor' \
     '644 /etc/systemd/system/macbook-fan-floor.service' \
     '755 /usr/local/sbin/macbook-sleep-hook' \
@@ -35,6 +38,7 @@ for entry in \
 done
 restorecon -RF /etc/tuned/profiles/macbook-powersave $(cat "$RECEIPT/installed.txt")
 systemctl daemon-reload
+udevadm control --reload
 systemctl enable --now macbook-fan-floor.service
 # TuneD records the unit's state when it applies a profile and restores that state
 # on switch. Stop it first so the recorded baseline is "stopped"; otherwise leaving
@@ -52,7 +56,7 @@ if systemctl is-enabled --quiet tuned.service; then
         was_powersave=1
     fi
     systemctl stop tuned-ppd.service tuned.service
-    systemctl stop macbook-tb-aspm.service 2>/dev/null || true
+    systemctl stop macbook-tb-aspm.service macbook-touchbar-idle.service 2>/dev/null || true
     systemctl start tuned.service
     if systemctl is-enabled --quiet tuned-ppd.service; then
         # tuned-ppd can time out on D-Bus while TuneD is still applying the profile.

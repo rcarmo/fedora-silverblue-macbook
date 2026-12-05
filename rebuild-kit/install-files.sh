@@ -31,7 +31,7 @@ systemctl daemon-reload
 systemctl enable macbook-usbc-runtime.service macbook-fan-floor.service
 # macbook-tb-aspm.service is static: the TuneD macbook-powersave profile starts/stops it.
 systemctl disable macbook-tb-aspm.service 2>/dev/null || true
-systemctl stop macbook-tb-aspm.service 2>/dev/null || true   # TuneD must record "stopped" as baseline
+systemctl stop macbook-tb-aspm.service macbook-touchbar-idle.service 2>/dev/null || true   # TuneD must record "stopped" as baseline
 udevadm control --reload
 echo "Installed $(wc -l < "$R/installed.txt") files; receipt + backups: $R"
 echo "Next: README.md steps (rpm-ostree packages, kargs, initramfs, reboot), then tools/audit.sh"

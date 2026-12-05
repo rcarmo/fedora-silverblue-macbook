@@ -47,6 +47,26 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 - Kuycon P20 charged the laptop but was not detected during the captured checks;
   its failure remains unresolved. This does not validate general display support.
 
+## Device-preparation audit — 2026-12-05
+
+Full root audit: **0 failures**, in both Balanced and Power Saver. Per-area results:
+
+- **Audio:** Apple path engaged at boot; resume re-init ran at the 12:59 resume;
+  controller reaches D3hot when idle. Speaker/mic sound check still needs you
+  at the machine.
+- **Touch Bar:** boot guard `skip_acpi_power=1`; SOCW(1) wake OK; Touch Bar mode
+  re-sent after resume. The second HID device is the T1's display interface.
+  **Fixed:** Power Saver's 60 s timeout was lost after each re-enumeration.
+- **Power:** Power Saver and Balanced both apply and restore correctly,
+  including Thunderbolt L1 and the Touch Bar timeout.
+  **Mitigated:** one Thunderbolt tree missing after a 19.5-minute sleep with L1;
+  L1 is now cleared before sleep.
+  **Monitoring added:** the SMC reported 0 RPM for about 20 minutes after the
+  12:59 resume, then recovered.
+  [Findings](docs/POWER-THERMALS.md#audit-findings-2026-12-05).
+- **Fedora 45 packages:** carry the boot guard, early-load and depmod files.
+  The rebase `--check` passes.
+
 ## Fedora 45 preparation — 2026-12-05
 
 - F45 (45.20261205.0) ships kernel 7.3.6-300, GNOME 51.1, Python 3.15 and TuneD 2.29.
@@ -105,7 +125,8 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 1. Attended on 44.20261205.0 / 7.2.15: speakers at low PipeWire volume, Touch Bar,
    Wi-Fi 2.4/5 GHz, one deep S3.
 2. In Power Saver: right/left USB-C hotplug with Thunderbolt L1 enabled; watch
-   for AER/PCIe errors.
+   for AER/PCIe errors, the next resumes' `thunderbolt-remove-rescan` outcomes,
+   and any `macbook-fan-floor` 0 RPM warning.
 3. Rebase to Fedora 45 (`tools/rebase-fedora45.sh`), then attended acceptance,
    speakers first. [Checklist](docs/FEDORA-45.md#attended-acceptance-on-f45).
 2. Validate headphone output, Bluetooth pairing, left-side USB-C and docks.

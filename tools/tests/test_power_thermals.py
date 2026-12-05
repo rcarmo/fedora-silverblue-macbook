@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Hardware-free tests for TuneD profile, internal TB ASPM L1 and SMC fan floor."""
 import configparser
+import os
+import subprocess
 import importlib.machinery
 import importlib.util
 from pathlib import Path
@@ -222,6 +224,12 @@ class FanFloorTests(unittest.TestCase):
         # Fully cool returns to step 0 (1250 / 1350 RPM).
         self.assertEqual(fan_floor.choose_step(step, {'skin_c': 34.0, 'fin_c': 42.0, 'cpu_c': 49.0}), 0)
 
+    def test_read_rpm_reports_measured_speeds(self):
+        self.assertEqual(fan_floor.read_rpm(self.smc), [1250, 1350])
+        (self.smc / 'fan1_input').write_text('0\n')
+        (self.smc / 'fan2_input').write_text('0\n')
+        self.assertEqual(fan_floor.read_rpm(self.smc), [0, 0])
+
     def test_never_modifies_manual_flag_and_respects_manual_override(self):
         (self.smc / 'fan1_manual').write_text('1\n')
         fan_floor.apply_floor(self.smc, (2350, 2540))
@@ -242,6 +250,86 @@ class FanFloorCliTests(FanFloorTests):
         (self.smc / 'fan1_min').write_text('2350\n')
         self.assertEqual(fan_floor.main(['reset']), 0)
         self.assertEqual((self.smc / 'fan1_min').read_text().strip(), '1250')
+
+
+class TouchbarIdleTests(unittest.TestCase):
+    HELPER = KIT_FILES / 'usr/local/sbin/macbook-touchbar-idle'
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.root = root
+        (root / 'sys/class/dmi/id').mkdir(parents=True)
+        (root / 'sys/class/dmi/id/product_name').write_text('MacBookPro13,2\n')
+        (root / 'sys/module/apple_touchbar/parameters').mkdir(parents=True)
+        (root / 'sys/module/apple_touchbar/parameters/idle_timeout').write_text('300\n')
+        drv = root / 'sys/bus/hid/drivers/apple-touchbar'
+        self.keys = drv / '0003:1D6B:0301.0014'
+        self.user = drv / '0003:1D6B:0301.0099'
+        self.disp = drv / '0003:1D6B:0301.0017'   # display interface: no idle_timeout attr
+        for d in (self.keys, self.user, self.disp):
+            d.mkdir(parents=True)
+        (self.keys / 'idle_timeout').write_text('300\n')
+        (self.user / 'idle_timeout').write_text('-2\n')   # user turned blanking off
+        self.bin = root / 'bin'
+        self.bin.mkdir()
+        (self.bin / 'logger').write_text('#!/bin/sh\nexit 0\n')
+        self.active = root / 'active'
+        (self.bin / 'systemctl').write_text(f'#!/bin/sh\n[ -e {self.active} ]\n')
+        for f in self.bin.iterdir():
+            f.chmod(0o755)
+
+    def run_helper(self, *args):
+        env = dict(os.environ, MACBOOK_SYSFS_ROOT=str(self.root),
+                   PATH=f'{self.bin}:/usr/bin:/bin')
+        return subprocess.run(['/usr/bin/bash', str(self.HELPER), *args], env=env,
+                              capture_output=True, text=True, check=True)
+
+    def value(self, d):
+        return (d / 'idle_timeout').read_text().strip()
+
+    def test_apply_restore_only_touch_our_value(self):
+        self.run_helper('apply')
+        self.assertEqual(self.value(self.keys), '60')
+        self.assertEqual(self.value(self.user), '-2')
+        self.run_helper('restore')
+        self.assertEqual(self.value(self.keys), '300')
+        self.assertEqual(self.value(self.user), '-2')
+
+    def test_sync_after_reenumeration_respects_service_state(self):
+        self.run_helper('sync')                  # not in Power Saver
+        self.assertEqual(self.value(self.keys), '300')
+        self.active.write_text('')               # Power Saver: service active
+        self.run_helper('sync')                  # new device appeared at driver default
+        self.assertEqual(self.value(self.keys), '60')
+
+    def test_profile_unit_and_udev_rule(self):
+        prof = configparser.ConfigParser()
+        prof.optionxform = str
+        prof.read(KIT_FILES / 'etc/tuned/profiles/macbook-powersave/tuned.conf')
+        self.assertEqual(prof['service']['service.macbook-touchbar-idle'], 'start')
+        self.assertFalse(any('apple-touchbar' in k for k in prof['sysfs']),
+                         'per-device sysfs path goes stale after T1 re-enumeration')
+        unit = configparser.ConfigParser(strict=False)
+        unit.optionxform = str
+        unit.read(KIT_FILES / 'etc/systemd/system/macbook-touchbar-idle.service')
+        self.assertNotIn('Install', unit.sections())
+        self.assertNotIn('After', unit['Unit'])
+        self.assertIn('restore', unit['Service']['ExecStop'])
+        rule = (KIT_FILES / 'etc/udev/rules.d/71-macbook-touchbar-idle.rules').read_text()
+        self.assertIn('ACTION=="bind"', rule)
+        self.assertIn('DRIVER=="apple-touchbar"', rule)
+        self.assertIn('macbook-touchbar-idle sync', rule)
+
+
+class SleepHookTests(unittest.TestCase):
+    def test_l1_cleared_before_thunderbolt_removal_and_reapplied_after(self):
+        hook = (KIT_FILES / 'usr/local/sbin/macbook-sleep-hook').read_text()
+        pre = hook[hook.index('\npre)'):hook.index('\npost)')]
+        post = hook[hook.index('\npost)'):]
+        self.assertLess(pre.index('macbook-tb-aspm disable'), pre.index('"$TB" pre suspend'))
+        self.assertLess(post.index('"$TB" post suspend'), post.index('macbook-tb-aspm enable'))
 
 
 class TunedProfileTests(unittest.TestCase):

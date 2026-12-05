@@ -1,0 +1,108 @@
+Auditing booted deployment 82b8ac130bcc (kernel 7.2.15-200.fc44.x86_64, fc44; touchbar 0.1.20261110, audio 0.1.20261101)
+== A. sources / patches / tarballs / specs / SRPMs
+  OK   macbook-t1-touchbar: local tarball == source dir
+       changed files vs 0.1.20261031: macbook-t1-touchbar-0.1.20261031/Makefile macbook-t1-touchbar-0.1.20261031/PROVENANCE.md macbook-t1-touchbar-0.1.20261031/apple-touchbar.c +macbook-t1-touchbar-0.1.20261110/macbook_t1_socw.c 
+  OK   macbook-t1-touchbar: akmod embeds SRPM macbook-t1-touchbar-kmod-0.1.20261110-1.fc44.src.rpm
+  OK   macbook-t1-touchbar: SRPM tarball == local tarball
+  OK   macbook-t1-touchbar: SRPM spec == packaging/macbook-t1-touchbar-kmod.spec
+  OK   macbook-cs8409: local tarball == source dir
+       changed files vs 0.1.20261031: macbook-cs8409-0.1.20261031/PROVENANCE.md macbook-cs8409-0.1.20261031/hda/codecs/cirrus/cirrus_apple.h 
+  OK   macbook-cs8409: akmod embeds SRPM macbook-cs8409-kmod-0.1.20261101-1.fc44.src.rpm
+  OK   macbook-cs8409: SRPM tarball == local tarball
+  OK   macbook-cs8409: SRPM spec == packaging/superseded/macbook-cs8409-kmod-0.1.20261101.spec
+  OK   patch 0001 reproduces apple-touchbar.c
+  OK   patch 0002 reproduces cirrus_apple.h
+  OK   touchbar/t1-socw/macbook_t1_socw.c == packaged copy
+  OK   patch 0003 reproduces T1 idle fix
+  OK   patch 0004 reproduces 7.3 jack-table port
+  OK   audio 0.1.20261205: hda-7.2 and hda-7.3 Apple cirrus sources identical
+  OK   audio 0.1.20261205: hda-7.2 == 0.1.20261101 tree apart from cirrus_apple.h
+  OK   packaging/rpms/0.1.20261101 SHA256SUMS
+  OK   packaging/rpms/0.1.20261110 SHA256SUMS
+== B. module code fingerprints (.text-.modinfo-.rodata): staged / akmods test / live-loaded / fallback
+  OK   apple-touchbar readable in deployment (446f86c2-5c2760b8-da2edacd)
+  OK   apple-ibridge readable in deployment (2f02c24d-9f49835b-674c7632)
+  OK   macbook_t1_socw readable in deployment (38de94fa-c25961fb-41d1dfc2)
+  OK   snd-hda-codec-cs8409 readable in deployment (96c1acf0-a7646f51-1b87ee5c)
+  skip /usr/local/lib/macbook-t1-socw/7.2.15-200.fc44.x86_64/macbook_t1_socw.ko (not in this checkout)
+  OK   socw .text == staged (7.2.13-200.fc44.x86_64 artifact): /var/home/me/macbook-fedora-audit/touchbar/t1-socw/macbook_t1_socw.ko
+  OK   socw .text == staged (7.2.13-200.fc44.x86_64 artifact): /var/home/me/macbook-fedora-audit/sleep/phase1c/files/macbook_t1_socw.ko
+  OK   audio/resume-fix-livetest (live-loaded) cs8409 code == staged (.text/.modinfo; rodata 96c1acf0 vs 1b87ee5c)
+  info live modules: apple_touchbar:loaded apple_ibridge:loaded macbook_t1_socw:loaded snd_hda_codec_cs8409:loaded 
+  OK   loaded apple_touchbar from booted tree == audited build
+  OK   loaded apple_ibridge from booted tree == audited build
+  OK   loaded macbook_t1_socw from booted tree == audited build
+  OK   loaded snd_hda_codec_cs8409 from booted tree == audited build
+  info live cs8409 has resume_reinit: yes
+== C. target deployment (staged, else booted)
+       target 82b8ac130bcc local: akmod-macbook-cs8409-0.1.20261101-1.fc44.x86_64 akmod-macbook-t1-touchbar-0.1.20261110-1.fc44.x86_64 code-1.145.2-1793945328.el8.x86_64 m-flasher-0.12.1-1.x86_64 macbook-cs8409-kmod-common-0.1.20261101-1.fc44.x86_64 macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc44.x86_64 microsoft-edge-stable-157.0.4341.42-1.x86_64
+  OK   initramfs has extra/macbook-cs8409/snd-hda-codec-cs8409.ko.xz
+  OK   initramfs has extra/macbook-t1-touchbar/apple-touchbar.ko.xz
+  OK   initramfs has extra/macbook-t1-touchbar/apple-ibridge.ko.xz
+  OK   initramfs has usr/lib/modprobe.d/macbook-t1-touchbar.conf
+  OK   initramfs has usr/lib/firmware/brcm/brcmfmac43602-pcie.txt
+  OK   initramfs skip_acpi_power=1
+  OK   initramfs NVRAM == /etc copy
+  OK   initramfs snd-hda-codec-cs8409 == staged tree
+  OK   initramfs apple-touchbar == staged tree
+  OK   staged depmod override
+  OK   staged modules.dep uses extra/ cs8409
+  OK   staged modules.dep knows macbook_t1_socw
+  OK   karg firmware_class.path (booted+staged inherit)
+== D. installed host files vs manifests
+  OK   rebuild-kit SHA256SUMS
+  OK   kit rpm == packaging: rpms/akmod-macbook-cs8409-0.1.20261101-1.fc44.x86_64.rpm
+  OK   kit rpm == packaging: rpms/akmod-macbook-t1-touchbar-0.1.20261110-1.fc44.x86_64.rpm
+  OK   kit rpm == packaging: rpms/macbook-cs8409-kmod-common-0.1.20261101-1.fc44.x86_64.rpm
+  OK   kit rpm == packaging: rpms/macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc44.x86_64.rpm
+  OK   kit rpm == packaging: rpms-fc44-audio-7.3/akmod-macbook-cs8409-0.1.20261205-1.fc44.x86_64.rpm
+  OK   kit rpm == packaging: rpms-fc44-audio-7.3/macbook-cs8409-kmod-common-0.1.20261205-1.fc44.x86_64.rpm
+  OK   kit rpm == packaging: rpms-fc45/akmod-macbook-cs8409-0.1.20261205-1.fc45.x86_64.rpm
+  OK   kit rpm == packaging: rpms-fc45/akmod-macbook-t1-touchbar-0.1.20261110-1.fc45.x86_64.rpm
+  OK   kit rpm == packaging: rpms-fc45/macbook-cs8409-kmod-common-0.1.20261205-1.fc45.x86_64.rpm
+  OK   kit rpm == packaging: rpms-fc45/macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc45.x86_64.rpm
+  OK   /etc/UPower/UPower.conf.d/90-macbook-critical-poweroff.conf
+  OK   /etc/dracut.conf.d/99-macbook-wifi-nvram.conf
+  OK   /etc/firmware/macbook-wifi/brcm/brcmfmac43602-pcie.txt
+  OK   /etc/modprobe.d/99-macbook-wifi-nvram.conf
+  OK   /etc/systemd/sleep.conf.d/90-macbook-deep.conf
+  OK   /etc/systemd/system/macbook-fan-floor.service
+  OK   /etc/systemd/system/macbook-tb-aspm.service
+  OK   /etc/systemd/system/macbook-usbc-runtime.service
+  OK   /etc/systemd/system/systemd-suspend.service.d/50-macbook-s3.conf
+  OK   /etc/tuned/ppd.conf
+  OK   /etc/tuned/profiles/macbook-powersave/tuned.conf
+  OK   /etc/udev/rules.d/61-macbook-nvme-d3cold.rules
+  OK   /etc/udev/rules.d/70-lg-ultrafine-brightness.rules
+  OK   /etc/udev/rules.d/99-macbook-usbc-runtime.rules
+  OK   /usr/local/bin/lg-brightness
+  OK   /usr/local/sbin/macbook-fan-floor
+  OK   /usr/local/sbin/macbook-sleep-hook
+  OK   /usr/local/sbin/macbook-tb-aspm
+  OK   /usr/local/sbin/macbook-thunderbolt-remove-rescan
+  OK   /usr/local/share/applications/lg-brightness.desktop
+  OK   fallback ko labelled modules_object_t: /usr/local/lib/macbook-t1-socw/7.2.13-200.fc44.x86_64/macbook_t1_socw.ko
+  OK   semanage local fcontext rule present
+  OK   macbook-usbc-runtime.service enabled
+  OK   macbook-tb-aspm.service static (TuneD-owned, not boot-enabled)
+  OK   macbook-fan-floor.service enabled
+  OK   not Power Saver: macbook-tb-aspm.service inactive
+  OK   not Power Saver: internal Thunderbolt L1 (links + root ports) at firmware default (off)
+  OK   applesmc fans remain in automatic SMC mode
+  OK   suspend drop-in active
+  OK   live skip_acpi_power=1
+  info unmanaged: /etc/modprobe.d/batman-adv-blacklist.conf
+  info unmanaged: /etc/modprobe.d/firewalld-sysctls.conf
+  info unmanaged: /etc/modprobe.d/floppy-blacklist.conf
+  info unmanaged: /etc/modprobe.d/l2tp_eth-blacklist.conf
+  info unmanaged: /etc/modprobe.d/l2tp_netlink-blacklist.conf
+  info unmanaged: /etc/modprobe.d/l2tp_ppp-blacklist.conf
+  info unmanaged: /etc/modprobe.d/lockd.conf
+  info unmanaged: /etc/modprobe.d/rds-blacklist.conf
+  info unmanaged: /etc/modprobe.d/tuned.conf
+  info receipt /var/lib/macbook-sleep-phase1-csZYkCwn
+  info receipt /var/lib/macbook-sleep-phase1b-AdZWV5ky
+  info receipt /var/lib/macbook-sleep-phase1c-YllmQR8Y
+  info receipt /var/lib/macbook-sleep-phase1d-45SAYdLD
+  info receipt /var/lib/macbook-sleep-phase1e-junYcbME
+== RESULT: 0 failure(s)

@@ -35,9 +35,10 @@ Other contributors on the reference machine:
 | File | Purpose |
 |---|---|
 | `/etc/tuned/ppd.conf` | Maps PPD `power-saver` → `macbook-powersave` (Balanced/Performance unchanged) |
-| `/etc/tuned/profiles/macbook-powersave/tuned.conf` | Includes `powersave`; adds `max_perf_pct=55`, RAPL **PL1 10 W / PL2 15 W**, iGPU max **650 MHz**, HDA timeout 5 s, Touch Bar idle 60 s, and starts `macbook-tb-aspm.service` |
+| `/etc/tuned/profiles/macbook-powersave/tuned.conf` | Includes `powersave`; adds `max_perf_pct=55`, RAPL **PL1 10 W / PL2 15 W**, iGPU max **650 MHz**, HDA timeout 5 s, and starts `macbook-tb-aspm.service` and `macbook-touchbar-idle.service` |
 | `/usr/local/sbin/macbook-tb-aspm` + `macbook-tb-aspm.service` | Sets LnkCtl L1 on the **six internal** Alpine Ridge links only; masked RMW with readback. Static unit (not boot-enabled): **only the Power Saver profile starts it** |
-| `macbook-sleep-hook` (post) | Re-applies TB L1 after the S3 Thunderbolt rescan, only when the service is active (Power Saver) |
+| `macbook-sleep-hook` | Pre: clears TB L1, including root ports, before the Thunderbolt trees are removed. Post: re-applies it after the rescan. Power Saver only |
+| `/usr/local/sbin/macbook-touchbar-idle` + `macbook-touchbar-idle.service` + `71-macbook-touchbar-idle.rules` | 60 s Touch Bar idle timeout in Power Saver. A udev rule re-applies it when the T1 re-enumerates, which happens on every resume |
 | `/usr/local/sbin/macbook-fan-floor` + `macbook-fan-floor.service` | Raises SMC `fan*_min` in steps from skin/fin/CPU sensors (all modes) |
 
 The TuneD overrides all use built-in plugins (`[cpu]`, `[audio]`, `[sysfs]`,
@@ -149,11 +150,43 @@ active. In the other modes, the service was inactive, L1 was off and RAPL/iGPU
 were back at 100 W / 1050 MHz. The audit passed in both states; no AER/PCIe
 errors were logged.
 
+## Audit findings (2026-12-05)
+
+- **Touch Bar timeout lost after resume (fixed).** The T1 re-enumerates on
+  every resume, and TuneD's per-device `[sysfs]` write only reached the old
+  device, so Power Saver ran at the 300 s default. The module parameter is
+  read-only, so the 60 s value now comes from a static service (started and
+  stopped by the profile) plus a udev `bind` rule. Values the user set
+  (for example `-2`) are left alone.
+- **One unexpected Thunderbolt failure with L1 (mitigated).** Across 166
+  recorded resumes, before L1 the trees never failed to return after sleeps
+  of 1–60 minutes (0/29). The first such sleep with L1 enabled (19.5 min)
+  left the right-side tree absent. Sleeps under one minute fail about 74% of
+  the time either way. The root ports keep their L1 bit through S3, and Linux
+  restores it before the TB links retrain, so the sleep hook now clears L1
+  before suspend and re-applies it after the rescan. Watch the next few
+  resumes in Power Saver.
+- **Fans reported 0 RPM (monitoring added).** After the 12:59 resume, the SMC
+  reported 0 RPM input *and* target on both fans for about 20 minutes, even
+  with the floor at 3600/3900. It then returned to normal without changes on
+  our side. A manual 2500 RPM test and the floor were tracked exactly
+  afterwards. The cause is unknown; whether the fans were physically stopped
+  is unconfirmed. `macbook-fan-floor` now logs measured RPM and warns after
+  60 s of 0 RPM with a floor set; the audit flags it too.
+- **Stock fan curve.** With the floor stopped, the SMC held minimum RPM with
+  the CPU at 77–84 °C (`coretemp` agreed). That is Apple's default curve and
+  the reason for the floor.
+- **TuneD on Silverblue (upstream).** Every profile switch runs
+  `bootc loader-entries`, which takes 10–40 s and logs harmless `chcon` SELinux
+  denials. `tuned-ppd` can then time out on D-Bus (`NoReply`); the profile
+  still settles. Not caused by this setup.
+
 ## Sleep with L1
 
 - **Long S3 (2026-12-05, ~9 h, Power Saver):** Thunderbolt returned on the first
   rescan; the sleep hook re-applied L1 (`changed=10 already=2`; Linux restores the
   root ports' saved L1 bit itself). No AER/PCIe errors.
+- **19.5 min S3 (2026-12-05, Power Saver):** right-side tree not back. This led to clearing L1 before sleep (see audit findings).
 - **Short S3:** the Thunderbolt trees may not return until a later, longer
   sleep. This [pre-dates L1](KNOWN-ISSUES.md#usb-cthunderbolt-after-a-short-sleep).
   With the tree absent, `macbook-tb-aspm enable` is a logged no-op. The rescan

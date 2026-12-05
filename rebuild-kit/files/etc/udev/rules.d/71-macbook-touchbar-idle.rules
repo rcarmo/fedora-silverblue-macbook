@@ -1,0 +1,3 @@
+# MacBookPro13,2: re-apply the Power Saver Touch Bar idle timeout when the T1 Touch Bar
+# HID device (re)binds, e.g. after every S3 resume. No-op outside Power Saver.
+ACTION=="bind", SUBSYSTEM=="hid", DRIVER=="apple-touchbar", RUN+="/usr/local/sbin/macbook-touchbar-idle sync"

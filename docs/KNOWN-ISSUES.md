@@ -84,9 +84,12 @@ After a deep sleep of **a few seconds to a few minutes**, the two Thunderbolt
 trees often do not come back. The rescan helper logs `tree NOT back after 6
 attempts` and the root links sit at 2.5 GT/s with no devices. USB-C stays absent
 until the next sleep of a few minutes, or a reboot. The journal shows this
-repeatedly from late November, before Thunderbolt L1 existed, so it is not
-caused by ASPM. Sleeps of hours recover on the first rescan. Burst cycles of
-short sleeps (an early wake followed by logind re-suspending) trigger it most.
+repeatedly from late November, before Thunderbolt L1 existed. Before L1, the
+journal shows 49/66 failures for sleeps under one minute, 0/29 for 1–60 minutes
+and 3/60 for over an hour. Burst cycles of short sleeps (an early wake followed by
+logind re-suspending) trigger it most. One 19.5-minute failure with L1 enabled
+led the sleep hook to clear L1 before suspend
+([details](POWER-THERMALS.md#audit-findings-2026-12-05)).
 
 ## Thunderbolt ASPM L1 in Power Saver is partly validated
 

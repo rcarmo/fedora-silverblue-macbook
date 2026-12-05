@@ -170,7 +170,13 @@ chk "semanage fcontext -l -C | grep -q '/usr/local/lib/macbook-t1-socw(/.\*)?.*m
 chk "systemctl is-enabled macbook-usbc-runtime.service" "macbook-usbc-runtime.service enabled"
 chk "[[ \$(systemctl is-enabled macbook-tb-aspm.service 2>/dev/null) == static ]]" "macbook-tb-aspm.service static (TuneD-owned, not boot-enabled)"
 chk "systemctl is-enabled macbook-fan-floor.service" "macbook-fan-floor.service enabled"
+chk "[[ \$(systemctl is-enabled macbook-touchbar-idle.service 2>/dev/null) == static ]]" "macbook-touchbar-idle.service static (TuneD-owned)"
+TBNOW=$(cat /sys/bus/hid/drivers/apple-touchbar/*/idle_timeout 2>/dev/null | sort -u | tr '\n' ' ')
+FANS=$(cat /sys/devices/platform/applesmc.768/fan1_input /sys/devices/platform/applesmc.768/fan2_input 2>/dev/null | tr '\n' ' ')
+[[ $FANS == "0 0 " ]] && echo "  WARN SMC reports 0 RPM on both fans (see docs/POWER-THERMALS.md)" || echo "  info fans: $FANS RPM"
 if [[ $(tuned-adm active 2>/dev/null) == *macbook-powersave* ]]; then
+  chk "systemctl is-active macbook-touchbar-idle.service" "Power Saver: macbook-touchbar-idle.service active"
+  [[ $TBNOW == "60 " ]] && ok "Power Saver: Touch Bar idle_timeout 60" || echo "  info Touch Bar idle_timeout now: $TBNOW(60 expected unless user-set)"
   chk "systemctl is-active macbook-tb-aspm.service" "Power Saver: macbook-tb-aspm.service active"
   if [[ $TARGET_KIND == staged ]]; then echo "  info Power Saver L1 is checked live after booting the staged deployment"
   elif /usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["links"] else 1)'; then
@@ -178,6 +184,8 @@ if [[ $(tuned-adm active 2>/dev/null) == *macbook-powersave* ]]; then
   else echo "  info Thunderbolt tree absent (short-S3 limitation); L1 is re-applied when it returns"; fi
 else
   chk "! systemctl is-active macbook-tb-aspm.service" "not Power Saver: macbook-tb-aspm.service inactive"
+  chk "! systemctl is-active macbook-touchbar-idle.service" "not Power Saver: macbook-touchbar-idle.service inactive"
+  [[ $TBNOW != *"60 "* ]] && ok "not Power Saver: Touch Bar idle_timeout not left at 60 ($TBNOW)" || bad "not Power Saver: Touch Bar idle_timeout still 60"
   chk "/usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin)[\"any_enabled\"])'" "not Power Saver: internal Thunderbolt L1 (links + root ports) at firmware default (off)"
 fi
 chk "[[ \$(cat /sys/devices/platform/applesmc.768/fan1_manual) == 0 && \$(cat /sys/devices/platform/applesmc.768/fan2_manual) == 0 ]]" "applesmc fans remain in automatic SMC mode"

@@ -126,6 +126,16 @@ def choose_step(current_step, telemetry):
     return target
 
 
+def read_rpm(smc):
+    values = []
+    for index in (1, 2):
+        try:
+            values.append(int(text(smc / f'fan{index}_input')))
+        except (OSError, ValueError):
+            return None
+    return values
+
+
 def read_fans(smc):
     fans = []
     for index, stock in enumerate(STOCK_MIN, start=1):
@@ -171,6 +181,8 @@ def daemon_loop(interval):
     signal.signal(signal.SIGTERM, handle_signal)
     signal.signal(signal.SIGINT, handle_signal)
     log(f'started: sensors={sorted(mapping)} interval={interval}s')
+    zero_since = None
+    zero_warned = False
     try:
         while not stop_requested:
             telemetry = read_telemetry(smc, mapping)
@@ -178,8 +190,21 @@ def daemon_loop(interval):
             f1, f2 = STEPS[new_step][:2]
             if apply_floor(smc, (f1, f2)) or new_step != step:
                 log(f'step {step}->{new_step} ({f1}/{f2} RPM): '
-                    f'skin={telemetry["skin_c"]}C fin={telemetry["fin_c"]}C cpu={telemetry["cpu_c"]}C')
+                    f'skin={telemetry["skin_c"]}C fin={telemetry["fin_c"]}C cpu={telemetry["cpu_c"]}C '
+                    f'measured={read_rpm(smc)}')
             step = new_step
+            # The SMC has been seen reporting 0 RPM (input and target) with a floor set.
+            rpm = read_rpm(smc)
+            if rpm and all(r == 0 for r in rpm):
+                zero_since = zero_since or time.monotonic()
+                if not zero_warned and time.monotonic() - zero_since >= 60:
+                    log(f'WARNING: SMC reports 0 RPM on both fans for 60 s with floor {f1}/{f2} '
+                        f'(cpu={telemetry["cpu_c"]}C)', syslog.LOG_WARNING)
+                    zero_warned = True
+            else:
+                if zero_warned:
+                    log(f'fans reporting again: measured={rpm}')
+                zero_since, zero_warned = None, False
             # Sleep in 1s slices for prompt SIGTERM response.
             end = time.monotonic() + interval
             while not stop_requested and time.monotonic() < end:

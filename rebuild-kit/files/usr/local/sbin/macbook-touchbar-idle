@@ -1,0 +1,29 @@
+#!/usr/bin/bash
+# Touch Bar idle timeout for Power Saver on MacBookPro13,2.
+#   apply   : devices at the driver default -> POWER_SAVER seconds
+#   restore : devices at POWER_SAVER seconds -> driver default
+#   sync    : (udev, on bind) apply if macbook-touchbar-idle.service is active
+# Only values this helper set are changed; a user-chosen timeout (e.g. -2 = off) is kept.
+set -u
+R=${MACBOOK_SYSFS_ROOT:-}   # test hook only; empty on real systems
+POWER_SAVER=60
+DEFAULT=$(cat "$R/sys/module/apple_touchbar/parameters/idle_timeout" 2>/dev/null || echo 300)
+log() { logger -t macbook-touchbar-idle -- "$*"; }
+[[ $(cat "$R/sys/class/dmi/id/product_name" 2>/dev/null) == MacBookPro13,2 ]] || exit 0
+set_all() {  # from to
+  local f v n=0
+  for f in "$R"/sys/bus/hid/drivers/apple-touchbar/*/idle_timeout; do
+    [[ -w $f ]] || continue
+    v=$(cat "$f" 2>/dev/null) || continue
+    [[ $v == "$1" ]] || continue
+    echo "$2" > "$f" 2>/dev/null && n=$((n + 1))
+  done
+  log "$3: idle_timeout $1 -> $2 on $n device(s)"
+}
+case ${1:-} in
+  apply)   set_all "$DEFAULT" "$POWER_SAVER" apply ;;
+  restore) set_all "$POWER_SAVER" "$DEFAULT" restore ;;
+  sync)    systemctl -q is-active macbook-touchbar-idle.service 2>/dev/null && set_all "$DEFAULT" "$POWER_SAVER" sync ;;
+  *) echo "usage: $0 apply|restore|sync" >&2; exit 2 ;;
+esac
+exit 0

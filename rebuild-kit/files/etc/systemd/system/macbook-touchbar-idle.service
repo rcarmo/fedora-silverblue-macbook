@@ -1,0 +1,11 @@
+[Unit]
+Description=Touch Bar 60 s idle timeout on MacBookPro13,2 (Power Saver only)
+# Started/stopped by the TuneD macbook-powersave profile; static like macbook-tb-aspm.
+# A udev rule re-applies it when the T1 re-enumerates (every resume).
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecCondition=/usr/bin/grep -qx MacBookPro13,2 /sys/class/dmi/id/product_name
+ExecStart=/usr/local/sbin/macbook-touchbar-idle apply
+ExecStop=/usr/local/sbin/macbook-touchbar-idle restore
