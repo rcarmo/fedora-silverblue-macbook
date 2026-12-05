@@ -18,8 +18,10 @@ The reference boot passed the consistency audit and attended deep S3. Touch Bar
 idle blanking and Fn/input behavior also passed. [Patch details](../docs/T1-IDLE-AND-ASPM.md).
 
 **Kernel limit:** audio carries prepared Linux 7.2.13 HDA source and rejects
-builds outside **7.2.x**. Port/test it or remove it before a 7.3+ deployment.
-Touch Bar builds against target headers, but only 7.2.13 has been validated here.
+builds outside **7.2.x**. Port/test it before a 7.3+ deployment; until then
+[hold the kernel at the newest 7.2.x](../docs/KERNEL-HOLD.md) (7.2.15 builds
+cleanly, with identical codec code). Touch Bar builds against target headers;
+7.2.13 is hardware-validated and 7.2.15 is build-validated.
 A compiler success is not a hardware/suspend safety guarantee.
 
 ## Sources and layout

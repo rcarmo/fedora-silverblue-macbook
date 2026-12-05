@@ -3,13 +3,16 @@
 Drivers, configuration and reproducible notes for **MacBookPro13,2**: the
 13-inch, four-port 2016 MacBook Pro with an **Apple T1**, not a T2.
 
-The reference machine runs Fedora Silverblue 44 with kernel **7.2.13**. Touch Bar,
+The reference machine runs Fedora Silverblue 44 with kernel **7.2.x**. As of
+2026-12-05, 44.20261205.0 is staged with the kernel held at **7.2.15**
+([why and how](docs/KERNEL-HOLD.md)); 7.2.13 was the original validation. Touch Bar,
 speakers, dual-band Wi-Fi and deep suspend work with the included setup.
 
 > **Experimental; tested on one machine.** Read the [safety rules](docs/KNOWN-ISSUES.md)
 > and [kernel compatibility check](docs/CLEAN-INSTALL.md) before installing.
 > The audio package is restricted to **7.2.x**; this is not a recipe for arbitrary
-> current Fedora kernels. Other MacBook models are not validated by this project.
+> current Fedora kernels. To upgrade the OS anyway, [hold the kernel at 7.2.x](docs/KERNEL-HOLD.md).
+> Other MacBook models are not validated by this project.
 
 ## Start here
 

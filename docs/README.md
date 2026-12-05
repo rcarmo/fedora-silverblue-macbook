@@ -21,6 +21,7 @@ installation. Start with the current guides below, not the investigation scripts
 ## Maintain or understand the implementation
 
 - [Driver packaging](../packaging/README.md) — rebuild/versioning procedure and the audio kernel gate.
+- [Kernel hold](KERNEL-HOLD.md) — upgrade the OS while keeping the newest 7.2.x kernel for audio.
 - [Touch Bar idle fix](T1-IDLE-AND-ASPM.md) — patch provenance and hardware acceptance.
 - [File map](FILE-MAP.md) — sources, tools, evidence locations and upstream commits.
 - [Timeline](TIMELINE.md) — milestones rather than a live troubleshooting log.

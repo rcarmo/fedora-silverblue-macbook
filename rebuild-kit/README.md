@@ -13,7 +13,8 @@ verification; this page is an inventory, not a second install procedure.
 | Touch Bar akmod + common | **0.1.20261110-1** | Idle blank/wake, keys, Fn and attended deep S3 passed |
 | Audio akmod + common | **0.1.20261101-1** | Speakers and resume checked; builds only for kernel 7.2.x |
 
-Reference kernel: **7.2.13-200.fc44**. Post-boot consistency audit: **0 failures**.
+Reference kernel: **7.2.13-200.fc44** (original validation); **7.2.15** staged via
+[kernel hold](../docs/KERNEL-HOLD.md). Post-boot consistency audit: **0 failures**.
 Other deployments need their own compatibility and hardware checks.
 
 ## Contents

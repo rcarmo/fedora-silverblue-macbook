@@ -24,3 +24,4 @@ Module.symvers
 # Python test/tool caches
 __pycache__/
 *.pyc
+build/kernel-hold/

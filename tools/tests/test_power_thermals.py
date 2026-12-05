@@ -130,6 +130,35 @@ class TbAspmTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 tb_aspm.apply_links(enable=True)
 
+    def remove_trees(self):
+        """Simulate the short-S3 state: TB upstream ports removed, root ports remain."""
+        for entry in list(self.pci.iterdir()):
+            if entry.name not in tb_aspm.ROOTS:
+                entry.unlink()
+
+    def test_absent_tree_enable_is_graceful_and_disable_clears_root_ports(self):
+        tb_aspm.apply_links(enable=True)
+        self.remove_trees()
+        report = tb_aspm.status_report()
+        self.assertEqual(report['links'], [])
+        self.assertTrue(report['any_enabled'])  # root ports kept L1 (as after a real S3 restore)
+        self.assertFalse(report['all_enabled'])
+
+        summary = tb_aspm.apply_links(enable=True)  # must not raise (TuneD/sleep hook path)
+        self.assertEqual(summary['links'], 0)
+
+        off = tb_aspm.apply_links(enable=False)
+        self.assertEqual(off['changed'], 2)
+        self.assertFalse(tb_aspm.status_report()['any_enabled'])
+        for root in tb_aspm.ROOTS:
+            self.assertEqual(self.registers[root]['CAP_EXP+10.w'] & 0x2, 0)
+
+    def test_status_any_enabled_false_after_disable(self):
+        tb_aspm.apply_links(enable=True)
+        self.assertTrue(tb_aspm.status_report()['any_enabled'])
+        tb_aspm.apply_links(enable=False)
+        self.assertFalse(tb_aspm.status_report()['any_enabled'])
+
     def test_non_macbook_model_is_safe_noop(self):
         self.dmi.write_text('OtherLaptop\n')
         self.assertEqual(tb_aspm.main(['enable']), 0)
@@ -252,6 +281,14 @@ class TunedProfileTests(unittest.TestCase):
         for blocked in ('multi-user.target', 'macbook-usbc-runtime.service', 'tuned.service'):
             self.assertNotIn(blocked, after)
         self.assertIn('disable', unit['Service']['ExecStop'])
+
+    def test_rescan_retry_reapplies_l1_only_when_service_active(self):
+        helper = (KIT_FILES / 'usr/local/sbin/macbook-thunderbolt-remove-rescan').read_text()
+        retry = helper[helper.index('  retry)'):]
+        self.assertIn('systemctl -q is-active macbook-tb-aspm.service', retry)
+        self.assertIn('/usr/local/sbin/macbook-tb-aspm enable', retry)
+        installer = (ROOT / 'tools/install-power-thermals.sh').read_text()
+        self.assertIn('/usr/local/sbin/macbook-thunderbolt-remove-rescan', installer)
 
     def test_installers_do_not_boot_enable_tb_aspm(self):
         for rel in ('rebuild-kit/install-files.sh', 'tools/install-power-thermals.sh'):

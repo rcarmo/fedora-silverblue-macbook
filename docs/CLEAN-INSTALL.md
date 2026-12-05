@@ -17,8 +17,8 @@ rpm-ostree status
 - **Model:** this recipe is validated on `MacBookPro13,2`, the four-port 2016
   13-inch Touch Bar model. Do not treat T2 Macs or other models as equivalent.
 - **Kernel gate:** the audio source accepts **7.2.x only**. If the deployment you
-  will install into uses 7.3+, stop: port/test audio first or prepare a reduced
-  setup without that driver. See [packaging](../packaging/README.md).
+  will install into uses 7.3+, either [hold the kernel at the newest 7.2.x](KERNEL-HOLD.md)
+  (as the reference machine does) or port/test audio first. See [packaging](../packaging/README.md).
 - Do not blindly run an OS upgrade before checking the target kernel. A fresh
   Silverblue 44 install today may differ from the tested image. RPM composition
   rebuilds the modules; prebuilt package names do not bypass the kernel gate.

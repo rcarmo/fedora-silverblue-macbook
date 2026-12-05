@@ -9,7 +9,6 @@ TV=0.1.20261110
 AV=0.1.20261101
 rpm_dir() { local d=$P/rpms/$1; [[ -d $d ]] || d=$A/rebuild-kit/rpms; echo "$d"; }
 skip() { echo "  skip $* (not in this checkout)"; }
-KV=7.2.13-200.fc44.x86_64
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 fails=0
@@ -30,7 +29,10 @@ fp() { local f=$1 k="$T/fp.$$.ko"; [[ -f $f ]] || { echo none; return; }
 # Deployment to audit: the staged one if any, else the booted one ("staged" below = that target)
 STAGED=$(rpm-ostree status --json | python3 -c 'import json,sys; d=json.load(sys.stdin)["deployments"]; s=[x for x in d if x.get("staged")] or [x for x in d if x.get("booted")]; print(s[0]["checksum"])')
 TARGET_KIND=$(rpm-ostree status --json | python3 -c 'import json,sys; print("staged" if any(x.get("staged") for x in json.load(sys.stdin)["deployments"]) else "booted")')
-echo "Auditing $TARGET_KIND deployment ${STAGED:0:12}"
+# Kernel of the audited deployment (the reference set accepts only 7.2.x for audio).
+KV=$(ostree ls "$STAGED" /usr/lib/modules 2>/dev/null | awk '$NF ~ /\.fc[0-9]+\.x86_64$/ {print $NF}' | sed 's#.*/##' | sort -V | tail -1)
+echo "Auditing $TARGET_KIND deployment ${STAGED:0:12} (kernel $KV)"
+[[ $KV == 7.2.* ]] || echo "  WARN kernel $KV is outside the validated 7.2.x audio gate"
 
 echo "== A. sources / patches / tarballs / specs / SRPMs"
 for pkg in macbook-t1-touchbar macbook-cs8409; do
@@ -71,12 +73,18 @@ for m in macbook-t1-touchbar/apple-touchbar macbook-t1-touchbar/apple-ibridge ma
   if [[ -f $tf ]]; then t=$(fp "$tf"); [[ $s == "$t" ]] && ok "$n deployment == akmods test ($s)" || bad "$n deployment=$s test=$t"
   else ok "$n readable in deployment ($s)"; fi
 done
+LEGACY_KV=7.2.13-200.fc44.x86_64   # kernel the local test .ko artifacts were built for
 for f in /usr/local/lib/macbook-t1-socw/$KV/macbook_t1_socw.ko $A/touchbar/t1-socw/macbook_t1_socw.ko $A/sleep/phase1c/files/macbook_t1_socw.ko; do
   [[ -f $f ]] || { skip "$f"; continue; }
-  [[ $(fp "$f") == "${FP[macbook_t1_socw]}" ]] && ok "socw == staged: $f" || bad "socw differs: $f ($(fp "$f"))"
+  if [[ $KV == "$LEGACY_KV" || $f == /usr/local/lib/* ]]; then
+    [[ $(fp "$f") == "${FP[macbook_t1_socw]}" ]] && ok "socw == staged: $f" || bad "socw differs: $f ($(fp "$f"))"
+  else  # .modinfo/.rodata embed vermagic; compare code only
+    c=$(fp "$f"); [[ ${c%%-*} == "${FP[macbook_t1_socw]%%-*}" ]] && ok "socw .text == staged ($LEGACY_KV artifact): $f" || bad "socw .text differs: $f ($c)"
+  fi
 done
 if [[ -f $A/audio/resume-fix-livetest/snd-hda-codec-cs8409.ko ]]; then c=$(fp $A/audio/resume-fix-livetest/snd-hda-codec-cs8409.ko)
-[[ $c != unreadable && ${c%-*} == "${FP[snd-hda-codec-cs8409]%-*}" ]] && ok "audio/resume-fix-livetest (live-loaded) cs8409 code == staged (.text/.modinfo; rodata ${c##*-} vs ${FP[snd-hda-codec-cs8409]##*-})" || bad "audio/resume-fix-livetest cs8409 differs ($c vs ${FP[snd-hda-codec-cs8409]})"
+[[ $KV == "$LEGACY_KV" ]] || { c=${c%%-*}; FPC=${FP[snd-hda-codec-cs8409]%%-*}; }
+[[ $c != unreadable && ${c%-*} == "${FPC:-${FP[snd-hda-codec-cs8409]%-*}}" ]] && ok "audio/resume-fix-livetest (live-loaded) cs8409 code == staged (.text/.modinfo; rodata ${c##*-} vs ${FP[snd-hda-codec-cs8409]##*-})" || bad "audio/resume-fix-livetest cs8409 differs ($c vs ${FP[snd-hda-codec-cs8409]})"
 else skip "audio/resume-fix-livetest ko"; fi
 echo "  info live modules: $(for m in apple_touchbar apple_ibridge macbook_t1_socw snd_hda_codec_cs8409; do printf '%s:%s ' $m "$(grep -o '^parm.*' /dev/null; [[ -d /sys/module/$m ]] && echo loaded || echo absent)"; done)"
 for m in apple_touchbar apple_ibridge macbook_t1_socw snd_hda_codec_cs8409; do
@@ -122,17 +130,23 @@ for f in $(printf '%s\n' "${!M[@]}" | sort); do
   ctx=$(stat -c %C "$f"); exp=$(matchpathcon -n "$f" 2>/dev/null)
   [[ $ctx == "$exp" ]] || bad "  SELinux $f is $ctx, policy says $exp"
 done
-[[ ! -e /usr/local/lib/macbook-t1-socw ]] || { [[ $(stat -c %C /usr/local/lib/macbook-t1-socw/$KV/macbook_t1_socw.ko) == *modules_object_t* ]] && ok "fallback ko labelled modules_object_t" || bad "fallback ko label"; }
+for f in /usr/local/lib/macbook-t1-socw/*/macbook_t1_socw.ko; do
+  [[ -f $f ]] || continue
+  [[ $(stat -c %C "$f") == *modules_object_t* ]] && ok "fallback ko labelled modules_object_t: $f" || bad "fallback ko label: $f"
+done
 chk "semanage fcontext -l -C | grep -q '/usr/local/lib/macbook-t1-socw(/.\*)?.*modules_object_t'" "semanage local fcontext rule present"
 chk "systemctl is-enabled macbook-usbc-runtime.service" "macbook-usbc-runtime.service enabled"
 chk "[[ \$(systemctl is-enabled macbook-tb-aspm.service 2>/dev/null) == static ]]" "macbook-tb-aspm.service static (TuneD-owned, not boot-enabled)"
 chk "systemctl is-enabled macbook-fan-floor.service" "macbook-fan-floor.service enabled"
 if [[ $(tuned-adm active 2>/dev/null) == *macbook-powersave* ]]; then
   chk "systemctl is-active macbook-tb-aspm.service" "Power Saver: macbook-tb-aspm.service active"
-  chk "/usr/local/sbin/macbook-tb-aspm status" "Power Saver: internal Thunderbolt links have ASPM L1 enabled"
+  if [[ $TARGET_KIND == staged ]]; then echo "  info Power Saver L1 is checked live after booting the staged deployment"
+  elif /usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["links"] else 1)'; then
+    chk "/usr/local/sbin/macbook-tb-aspm status" "Power Saver: internal Thunderbolt links have ASPM L1 enabled"
+  else echo "  info Thunderbolt tree absent (short-S3 limitation); L1 is re-applied when it returns"; fi
 else
   chk "! systemctl is-active macbook-tb-aspm.service" "not Power Saver: macbook-tb-aspm.service inactive"
-  chk "/usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; sys.exit(any(l[\"parent_l1\"] or l[\"child_l1\"] for l in json.load(sys.stdin)[\"links\"]))'" "not Power Saver: internal Thunderbolt L1 at firmware default (off)"
+  chk "/usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin)[\"any_enabled\"])'" "not Power Saver: internal Thunderbolt L1 (links + root ports) at firmware default (off)"
 fi
 chk "[[ \$(cat /sys/devices/platform/applesmc.768/fan1_manual) == 0 && \$(cat /sys/devices/platform/applesmc.768/fan2_manual) == 0 ]]" "applesmc fans remain in automatic SMC mode"
 chk "systemctl cat systemd-suspend.service | grep -q 'macbook-sleep-hook pre'" "suspend drop-in active"

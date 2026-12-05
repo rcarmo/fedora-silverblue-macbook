@@ -1,6 +1,6 @@
 # Current status
 
-Last verified **2026-11-10**. This describes the reference machine, not a support
+Last updated **2026-12-05** (staged upgrade; post-boot checks pending). This describes the reference machine, not a support
 guarantee for other MacBooks. Start with the [project overview](README.md) or
 [installation guide](docs/CLEAN-INSTALL.md).
 
@@ -8,8 +8,8 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
 
 | Component | Reference state |
 |---|---|
-| OS / kernel | Fedora Silverblue 44.20261031.0 / 7.2.13-200.fc44 |
-| Booted deployment | `1257270345a8` |
+| OS / kernel | Booted: 44.20261031.0 / 7.2.13. **Staged:** 44.20261205.0 / **7.2.15** (kernel override; [hold](docs/KERNEL-HOLD.md)) |
+| Booted deployment | `c243e9f79b7b`; staged `82b8ac130bcc` (staged audit 0 failures) |
 | Touch Bar packages | **0.1.20261110-1** |
 | Audio packages | **0.1.20261101-1**; build restricted to 7.2.x |
 | Configuration | [Rebuild kit](rebuild-kit/README.md); current working S3 hooks unchanged |
@@ -47,6 +47,24 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 - Kuycon P20 charged the laptop but was not detected during the captured checks;
   its failure remains unresolved. This does not validate general display support.
 
+## OS upgrade with kernel hold — 2026-12-05
+
+- Fedora moved to kernel 7.3.6, which the audio package refuses to build for.
+  Upgraded everything else to **44.20261205.0** and overrode the kernel to
+  **7.2.15**. That release has no HDA/sound changes since 7.2.13, and none in
+  this Mac's other drivers. [Procedure and rationale](docs/KERNEL-HOLD.md).
+- akmods rebuilt both drivers for 7.2.15. The Apple codec and SOCW `.text` are
+  byte-identical to the 7.2.13 builds, and the BCM43602 firmware is unchanged.
+  The staged audit reported **0 failures**; `tools/audit.sh` now detects the
+  deployment's kernel.
+- During the upgrade a 5-second S3 left USB-C absent. This is the existing
+  [short-sleep limitation](docs/KNOWN-ISSUES.md#usb-cthunderbolt-after-a-short-sleep),
+  not L1. Fixed two L1 gaps it exposed: an absent tree no longer errors, and
+  leaving Power Saver now clears L1 on the root ports. A rescan retry also
+  re-applies L1 now.
+- **Pending:** reboot into the staged deployment, run the post-boot audit, and
+  do the attended speaker/Touch Bar/Wi-Fi/S3/USB-C checks.
+
 ## Power Saver and thermals — 2026-12-04
 
 - Stock Power Saver mostly did nothing here: no platform profile, RAPL left at
@@ -61,8 +79,11 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 
 ## Next checks
 
-1. In Power Saver: attended S3 (`tools/run-s3-test.sh`) and right/left USB-C
-   hotplug with Thunderbolt L1 enabled; watch for AER/PCIe errors.
+1. Reboot into 44.20261205.0 / 7.2.15; `tools/audit.sh` (booted), speakers at low
+   PipeWire volume, Touch Bar, Wi-Fi 2.4/5 GHz, one attended S3.
+2. In Power Saver: right/left USB-C hotplug with Thunderbolt L1 enabled; watch
+   for AER/PCIe errors.
+3. Port the audio package to 7.3 before leaving the kernel hold.
 2. Validate headphone output, Bluetooth pairing, left-side USB-C and docks.
 3. Monitor occasional early S3 wakes and trackpad phantom clicks.
 4. **Before a kernel 7.3+ update:** port/test the audio package or remove it;

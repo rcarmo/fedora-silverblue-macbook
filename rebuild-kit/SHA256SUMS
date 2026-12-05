@@ -15,11 +15,11 @@ ee2df37f0e2494311345d0bc60301ed3283dbc02ffe48a46dbdca2313f1cfabc  ./files/etc/ud
 f04f277e55d2df2c17eddd1f1a43a1fb6790241a7b9aefd8ebbab47d99278601  ./files/usr/local/bin/lg-brightness
 2086223e4bf03ccd71391ae34311e4e82a701135d4b814b773c9022dfb3a3c25  ./files/usr/local/sbin/macbook-fan-floor
 7be7050002740f6e84fd3885c52ba17d1edb8d21458ca099ec957c852faba0f4  ./files/usr/local/sbin/macbook-sleep-hook
-520407a78ee359563daf4b6690416e1c82fa310766eec06c67d5a801dd180e61  ./files/usr/local/sbin/macbook-tb-aspm
-3e361ee287215451274d25cd03a1c97afb8634c5f1aa3bd9f1e2cbb1773744b1  ./files/usr/local/sbin/macbook-thunderbolt-remove-rescan
+fbbe8216fc55df18ac1555b2f3cbd2dd7a7091126ab88e8947b45f9689821c3f  ./files/usr/local/sbin/macbook-tb-aspm
+652f92d799790411153eb5fd9002a84a6e912593a1f985cfee0e03c01adc3a47  ./files/usr/local/sbin/macbook-thunderbolt-remove-rescan
 456c33849716fa80a166a3bad82b3cc4b14f4fa043215e6b9292890a3113e401  ./files/usr/local/share/applications/lg-brightness.desktop
 624607924e1c244e085a8900396b05d25549db23bb7eeb23e38373c17f940742  ./install-files.sh
-69df6c6d774769659438f1c2bb887ff14fc62385efa0491cbfc7180cadbdba1e  ./README.md
+d6f50297d417978d59e8cd3a8619aa5a7cf7664e3f73ead356482470e4c56067  ./README.md
 2501d10874b71e92825c0bd7296fb75d2368193f5cbd011d69d1b74cea7f1132  ./rpms/akmod-macbook-cs8409-0.1.20261101-1.fc44.x86_64.rpm
 b6385dd0d2a82202bb51bb555171594ed204c5f7a170d3da2108e506c2c4dcac  ./rpms/akmod-macbook-t1-touchbar-0.1.20261110-1.fc44.x86_64.rpm
 a0b8154a152ce7a91d205336a9520c93e992ff32b782ae74f4d79d4e0a00b21c  ./rpms/macbook-cs8409-kmod-common-0.1.20261101-1.fc44.x86_64.rpm

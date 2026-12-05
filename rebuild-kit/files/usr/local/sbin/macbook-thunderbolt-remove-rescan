@@ -225,7 +225,15 @@ case "$1" in
       sleep 2
       echo 1 > /sys/bus/pci/rescan 2>/dev/null
       sleep 0.5
-      if (( $(xhci) >= want )); then log "post/$2: tree back after attempt $a: $(state)"; exit 0; fi
+      if (( $(xhci) >= want )); then
+        log "post/$2: tree back after attempt $a: $(state)"
+        # Power Saver owns internal TB ASPM L1; the sleep hook's re-apply ran before the tree returned.
+        if systemctl -q is-active macbook-tb-aspm.service 2>/dev/null && [[ -x /usr/local/sbin/macbook-tb-aspm ]]; then
+          /usr/local/sbin/macbook-tb-aspm enable >/dev/null 2>&1 && log "post/$2: re-applied Thunderbolt ASPM L1" \
+            || log "post/$2: WARNING could not re-apply Thunderbolt ASPM L1"
+        fi
+        exit 0
+      fi
       log "post/$2: attempt $a short: $(state)"
     done
     log "post/$2: WARNING tree NOT back after 6 attempts: $(state) - it returns after the next sleep of a few minutes"

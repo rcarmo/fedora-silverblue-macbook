@@ -149,11 +149,21 @@ active. In the other modes, the service was inactive, L1 was off and RAPL/iGPU
 were back at 100 W / 1050 MHz. The audit passed in both states; no AER/PCIe
 errors were logged.
 
+## Sleep with L1
+
+- **Long S3 (2026-12-05, ~9 h, Power Saver):** Thunderbolt returned on the first
+  rescan; the sleep hook re-applied L1 (`changed=10 already=2`; Linux restores the
+  root ports' saved L1 bit itself). No AER/PCIe errors.
+- **Short S3:** the Thunderbolt trees may not return until a later, longer
+  sleep. This [pre-dates L1](KNOWN-ISSUES.md#usb-cthunderbolt-after-a-short-sleep).
+  With the tree absent, `macbook-tb-aspm enable` is a logged no-op. The rescan
+  helper re-applies L1 if the tree returns on a retry attempt. Leaving Power
+  Saver still clears L1 on the two root ports.
+
 ## Not yet validated
 
-- **S3 with L1 enabled** and USB-C hotplug with L1 enabled (Power Saver only). The
-  resume hook re-applies L1, but no attended S3 cycle has run yet. In Power Saver,
-  run `tools/run-s3-test.sh` and a plug/unplug of the right and left ports before relying on it.
+- **USB-C hotplug with L1 enabled** (Power Saver only). Plug/unplug the right and
+  left ports in Power Saver, and run another attended `tools/run-s3-test.sh`.
 - Longer-term AER/PCIe error monitoring:
   `journalctl -k --grep='AER:|PCIe Bus Error|thunderbolt|xhci'`.
 - The 10 W PL1 cap noticeably slows sustained CPU+GPU work in Power Saver.

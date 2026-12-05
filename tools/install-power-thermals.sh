@@ -23,7 +23,8 @@ for entry in \
     '644 /etc/systemd/system/macbook-tb-aspm.service' \
     '755 /usr/local/sbin/macbook-fan-floor' \
     '644 /etc/systemd/system/macbook-fan-floor.service' \
-    '755 /usr/local/sbin/macbook-sleep-hook'; do
+    '755 /usr/local/sbin/macbook-sleep-hook' \
+    '755 /usr/local/sbin/macbook-thunderbolt-remove-rescan'; do
     read -r mode dst <<< "$entry"
     if [[ -e $dst ]]; then
         mkdir -p "$RECEIPT/backup$(dirname "$dst")"

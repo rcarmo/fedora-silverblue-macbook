@@ -46,3 +46,17 @@ AC and battery. A sanitised public repository was published.
 
 See the [Touch Bar note](T1-IDLE-AND-ASPM.md), [ASPM results](ASPM-RESULTS.md)
 and [archived progress snapshot](archive/PROGRESS-snapshot-2026-11-10.md).
+
+## 2026-12-04 — Power Saver that works on this Mac
+
+Stock Power Saver mostly did nothing here: no platform profile, RAPL at
+100/125 W, AMD-only panel setting. Added a `macbook-powersave` TuneD profile
+(RAPL 10/15 W, CPU/iGPU caps), internal-only Thunderbolt L1 (Power Saver only)
+and an SMC fan floor. CPU went 57.8 → 51.5 °C and the bottom case 40 → 38.5 °C.
+[Details](POWER-THERMALS.md).
+
+## 2026-12-05 — OS upgrade with kernel hold
+
+Fedora 44 moved to kernel 7.3.6, which the audio package rejects. Upgraded to
+44.20261205.0 with the kernel overridden to 7.2.15. Both drivers rebuilt with
+identical code, and the staged audit passed. [Kernel hold](KERNEL-HOLD.md).

@@ -86,7 +86,13 @@ def direct_children(parent_real, by_parent):
 
 
 def discover_links():
-    """Return paired internal L1-capable links [(parent_node, child_node), ...]."""
+    """Return (links, warnings, roots).
+
+    links: paired internal L1-capable links [(parent_node, child_node), ...].
+    roots: validated PCH root ports, returned even when the Thunderbolt tree behind
+    them is absent (e.g. after a short S3 the remove/rescan helper has not restored
+    it yet), so `disable` can still clear their L1 bit and `status` can report it.
+    """
     by_parent = {}
     for entry in PCI.iterdir():
         real = entry.resolve()
@@ -94,6 +100,7 @@ def discover_links():
 
     links = []
     warnings = []
+    roots = []
     for root_bdf, expected_root_id in sorted(ROOTS.items()):
         root_entry = PCI / root_bdf
         if not root_entry.exists():
@@ -103,10 +110,12 @@ def discover_links():
         if root['id'] != expected_root_id or root['type'] != 4:
             warnings.append(f'{root_bdf}: unexpected root port {root["id"]} type={root["type"]}')
             continue
+        roots.append(root)
 
         up_candidates = direct_children(root['path'], by_parent)
         if len(up_candidates) != 1:
-            warnings.append(f'{root_bdf}: expected 1 upstream bridge, found {len(up_candidates)}')
+            # 0 = tree removed/not yet rescanned after S3: informational, not an error.
+            warnings.append(f'{root_bdf}: Thunderbolt tree absent (upstream bridges: {len(up_candidates)})')
             continue
         upstream = read_node(up_candidates[0])
         if upstream['id'] != UPSTREAM_ID or upstream['type'] != 5:
@@ -136,7 +145,7 @@ def discover_links():
                 continue
             if (down['cap'] & L1_CAP_BIT) and (endpoint['cap'] & L1_CAP_BIT):
                 links.append((down, endpoint))
-    return links, warnings
+    return links, warnings, roots
 
 
 def write_l1(bdf, enable):
@@ -148,11 +157,11 @@ def write_l1(bdf, enable):
 
 
 def apply_links(enable):
-    links, warnings = discover_links()
+    links, warnings, roots = discover_links()
     for warning in warnings:
         log(f'WARNING: {warning}', syslog.LOG_WARNING)
-    if not links:
-        raise RuntimeError('No paired internal Alpine Ridge links found')
+    if not roots:
+        raise RuntimeError('No validated Alpine Ridge root ports found')
 
     ordered = []
     seen = set()
@@ -164,6 +173,12 @@ def apply_links(enable):
             if node['bdf'] not in seen:
                 seen.add(node['bdf'])
                 ordered.append(node)
+    if not enable:
+        # Clear root ports last, even when their tree is absent (no partner found).
+        for root in roots:
+            if root['bdf'] not in seen:
+                seen.add(root['bdf'])
+                ordered.append(root)
 
     changed = 0
     already = 0
@@ -185,12 +200,14 @@ def apply_links(enable):
         'already': already,
         'warnings': warnings,
     }
+    if enable and not links:
+        log('enable: Thunderbolt tree absent; nothing to enable (re-applied when it returns)')
     log(f'{action}: links={len(links)} changed={changed} already={already} warnings={len(warnings)}')
     return summary
 
 
 def status_report():
-    links, warnings = discover_links()
+    links, warnings, roots = discover_links()
     items = []
     for parent, child in links:
         p_on = bool(parent['ctl'] & L1_CTL_BIT)
@@ -204,9 +221,12 @@ def status_report():
             'child_l1': c_on,
             'both_l1': p_on and c_on,
         })
+    root_items = [{'bdf': r['bdf'], 'id': r['id'], 'l1': bool(r['ctl'] & L1_CTL_BIT)} for r in roots]
     return {
         'links': items,
+        'roots': root_items,
         'all_enabled': bool(items) and all(i['both_l1'] for i in items),
+        'any_enabled': any(i['parent_l1'] or i['child_l1'] for i in items) or any(r['l1'] for r in root_items),
         'warnings': warnings,
     }
 
@@ -232,9 +252,12 @@ def main(argv=None):
                 print(f'{item["parent"]} ({item["parent_id"]}) -> '
                       f'{item["child"]} ({item["child_id"]}): '
                       f'L1={item["parent_l1"]}/{item["child_l1"]}')
+            for root in report['roots']:
+                print(f'root {root["bdf"]} ({root["id"]}): L1={root["l1"]}')
             for warning in report['warnings']:
                 print(f'WARNING: {warning}', file=sys.stderr)
-            print(f'All {len(report["links"])} internal links L1-enabled: {report["all_enabled"]}')
+            print(f'All {len(report["links"])} internal links L1-enabled: {report["all_enabled"]}; '
+                  f'any L1 set: {report["any_enabled"]}')
         return 0 if report['all_enabled'] else 1
 
     summary = apply_links(enable=(args.command == 'enable'))
