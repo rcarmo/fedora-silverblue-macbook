@@ -2,7 +2,7 @@
 
 [Documentation index](README.md) · [Current status](../PROGRESS.md)
 
-Last reviewed **2026-11-10**. These observations come from one MacBookPro13,2.
+Last reviewed **2026-12-05** (Fedora 45, kernel 7.3.6). These observations come from one MacBookPro13,2.
 The [front page](../README.md) summarises hardware coverage; this page explains
 its limits and the rules that prevent known failures.
 
@@ -14,7 +14,7 @@ its limits and the rules that prevent known failures.
 | Live-unbind/rebind the iBridge/T1 | Can wedge the Touch Bar. Use its existing `idle_timeout` mode-refresh path, not a USB reset experiment. |
 | Rebind the HDA controller (`00:1f.3`) or reload `snd_hda_codec_cs8409` after sleep | S3 resets the codec subsystem ID; the Apple path can be lost until reboot. |
 | Play audio directly to `hw:0,0` / `plughw:0,0` | No hardware volume protection; potentially very loud. Use PipeWire at low software volume. |
-| Treat this audio package as kernel-independent | 0.1.20261101 builds only for **7.2.x**; 0.1.20261205 for **7.2.x/7.3.x** (7.3 compile-tested only). Review a new tree before 7.4+, or [hold the kernel](KERNEL-HOLD.md). |
+| Treat this audio package as kernel-independent | 0.1.20261101 builds only for **7.2.x**; 0.1.20261205 for **7.2.x/7.3.x** (7.3 hardware-validated on F45). Review a new tree before 7.4+, or [hold the kernel](KERNEL-HOLD.md). |
 | Copy blanket PCI/D3cold hooks or force ASPM globally | Device capability alone does not establish safety. The kit's `macbook-tb-aspm` touches only six internal TB links. |
 
 ## Working, with caveats
@@ -100,16 +100,16 @@ logind re-suspending) trigger it most. One 19.5-minute failure with L1 enabled
 led the sleep hook to clear L1 before suspend
 ([details](POWER-THERMALS.md#audit-findings-2026-12-05)).
 
-## Thunderbolt ASPM L1 in Power Saver is partly validated
+## Thunderbolt ASPM L1 in Power Saver
 
 Since 2026-12-04 the `macbook-powersave` TuneD profile starts `macbook-tb-aspm.service`.
 That sets L1 on the six internal Alpine Ridge links **only while GNOME Power
 Saver is selected**; leaving Power Saver stops the service and turns L1 off again.
 The sleep hook re-applies L1 after resume only while the service is active. If
 the tree only returns on a later rescan retry, the retry re-applies it too.
-One 9-hour deep S3 with L1 enabled (2026-12-05) recovered on the first rescan
-and re-applied L1. **USB-C hotplug with L1 enabled has not yet had an attended
-test.** If resume or hotplug regresses in Power Saver, switch to Balanced, or run
+Validated on 2026-12-05: a 9-hour S3 (F44), an attended S3 on F45 with L1 cleared
+before sleep and re-applied after, and USB-C hotplug of an LG UltraFine on both
+sides (F45). Docks are untested. If resume or hotplug regresses in Power Saver, switch to Balanced, or run
 `systemctl mask --now macbook-tb-aspm`. Do not start the unit by hand, and do not
 use `pcie_aspm=force`. See [Power Saver & thermals](POWER-THERMALS.md).
 

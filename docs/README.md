@@ -1,7 +1,8 @@
 # Documentation
 
-This project documents one **MacBookPro13,2 / Fedora Silverblue 44 / kernel 7.2.13**
-installation. Start with the current guides below, not the investigation scripts.
+This project documents one **MacBookPro13,2** installation: Fedora Silverblue **45**
+(kernel 7.3.6, reference since 2026-12-05) and **44** (kernels 7.2.13/7.2.15). The
+[support matrix](../README.md#supported-fedora-and-kernel-versions) lists what is validated. Start with the current guides below, not the investigation scripts.
 
 ## Install and use
 
@@ -14,7 +15,7 @@ installation. Start with the current guides below, not the investigation scripts
 
 ## Power and thermals
 
-- [Power Saver & thermals](POWER-THERMALS.md) — Mac-specific TuneD profile, Power-Saver-only internal Thunderbolt L1, SMC fan floor and pending validation.
+- [Power Saver & thermals](POWER-THERMALS.md) — Mac-specific TuneD profile, Power-Saver-only internal Thunderbolt L1, SMC fan floor and audit findings.
 - [ASPM results](ASPM-RESULTS.md) — the original short L1 measurement and its limits.
 - [ASPM procedure](ASPM-EXPERIMENT.md) — the reversible A/B/A measurement tool.
 

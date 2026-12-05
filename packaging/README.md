@@ -10,8 +10,8 @@ set is covered by the installation guide, not by running build scripts on the ho
 | Package family | Version | Source directory |
 |---|---|---|
 | `macbook-t1-touchbar` | **0.1.20261110-1** | `sources/macbook-t1-touchbar-0.1.20261110/` |
-| `macbook-cs8409` | **0.1.20261101-1** (installed, F44) | `sources/macbook-cs8409-0.1.20261101/` |
-| `macbook-cs8409` | **0.1.20261205-1** (built fc44 + fc45; for 7.3 / F45) | `sources/macbook-cs8409-0.1.20261205/` (`hda-7.2/`, `hda-7.3/`) |
+| `macbook-cs8409` | **0.1.20261205-1** (fc44 + fc45; kernels 7.2.x and 7.3.x) | `sources/macbook-cs8409-0.1.20261205/` (`hda-7.2/`, `hda-7.3/`) |
+| `macbook-cs8409` | 0.1.20261101-1 (previous, 7.2.x only; history) | `sources/macbook-cs8409-0.1.20261101/` |
 
 Each driver is installed as an **akmod + common** pair; update that pair together.
 The current RPMs are published in [the rebuild kit](../rebuild-kit/README.md).
@@ -21,7 +21,7 @@ idle blanking and Fn/input behavior also passed. [Patch details](../docs/T1-IDLE
 **Kernel limit:** audio 0.1.20261101 carries Linux 7.2.13 HDA source and rejects
 builds outside **7.2.x**. 0.1.20261205 adds a Linux 7.3.6 tree and accepts
 **7.2.x or 7.3.x**, choosing the tree by kernel series. Its 7.2 path compiles to
-the same code as 0.1.20261101; its 7.3 path is compile-tested only
+the same code as 0.1.20261101; its 7.3 path is hardware-validated on Fedora 45
 ([Fedora 45 readiness](../docs/FEDORA-45.md)). A 7.4+ kernel needs another
 reviewed tree. Touch Bar builds against target headers: 7.2.13 is
 hardware-validated; 7.2.15, 7.3.6-200.fc44 and 7.3.6-300.fc45 are build-validated.

@@ -136,8 +136,8 @@ In **Power Saver**, L1 is set only on the internal links; external ports and
 attached devices are never written. Links leave L1 automatically on traffic, so
 bandwidth is unaffected; wake-up adds at most microseconds of latency. Sustained
 heavy Thunderbolt work (high-resolution external displays, fast storage) can be
-slower because the package and iGPU are capped. Hotplug and S3 with L1 are still
-pending attended validation (below). If USB-C detection or resume misbehaves in
+slower because the package and iGPU are capped. S3 and USB-C hotplug with L1 were
+validated on Fedora 45 (2026-12-05). If USB-C detection or resume misbehaves in
 Power Saver, switch to Balanced, or block L1 permanently:
 
 ```bash

@@ -4,11 +4,15 @@
 
 **Deep S3 works on the reference MacBookPro13,2.** Lid-close and menu/command
 suspend restore Wi-Fi, NVMe, Thunderbolt/USB-C, Touch Bar and speakers with the
-included hooks and drivers. Last attended check: **2026-11-10**, after the Touch
-Bar update; everything was reported working afterward.
+included hooks and drivers. Last attended check: **2026-12-05 on Fedora 45 /
+kernel 7.3.6**, on battery in Power Saver. Thunderbolt returned on the first
+rescan, L1 was cleared before sleep and re-applied after, and audio, Touch Bar
+and Wi-Fi all worked afterward. Earlier checks: 2026-11-10 (F44, 7.2.13).
 
-This describes the normal installed setup. **S3 with experimental ASPM L1 enabled
-has not been tested**; the short power trial restored the original PCI settings.
+In GNOME Power Saver the sleep hook clears Thunderbolt ASPM L1 before suspend and
+re-applies it after the rescan ([Power Saver & thermals](POWER-THERMALS.md)).
+Very short sleeps (under one minute) often leave USB-C absent until the next
+longer sleep ([known issue](KNOWN-ISSUES.md#usb-cthunderbolt-after-a-short-sleep)).
 
 ## Everyday behavior
 

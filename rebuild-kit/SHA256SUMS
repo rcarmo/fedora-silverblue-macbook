@@ -22,14 +22,12 @@ fbbe8216fc55df18ac1555b2f3cbd2dd7a7091126ab88e8947b45f9689821c3f  ./files/usr/lo
 b36d991225c27dab6e5ae5809d14d713697d40ad657c457992c603a7a8bd93ab  ./files/usr/local/sbin/macbook-touchbar-idle
 456c33849716fa80a166a3bad82b3cc4b14f4fa043215e6b9292890a3113e401  ./files/usr/local/share/applications/lg-brightness.desktop
 0f53d3f8fa27dc2bdf88629c0434e46a2f11556052accdb21d1630c4f4e98d58  ./install-files.sh
-2cb34cfc41713687fc1a2c81eef26e8e9de12e26b9b0cc6e80ecc443b9db50be  ./README.md
-2501d10874b71e92825c0bd7296fb75d2368193f5cbd011d69d1b74cea7f1132  ./rpms/akmod-macbook-cs8409-0.1.20261101-1.fc44.x86_64.rpm
+566e114ead6ae19d5448ede4523cafb20a5653a2f6c6ef93de2752e4a0ba6745  ./README.md
+f076ab911e7d175c20d635a8c144d49eb2f5a997a1b214afdf4b47d695c9112a  ./rpms/akmod-macbook-cs8409-0.1.20261205-1.fc44.x86_64.rpm
 b6385dd0d2a82202bb51bb555171594ed204c5f7a170d3da2108e506c2c4dcac  ./rpms/akmod-macbook-t1-touchbar-0.1.20261110-1.fc44.x86_64.rpm
-f076ab911e7d175c20d635a8c144d49eb2f5a997a1b214afdf4b47d695c9112a  ./rpms-fc44-audio-7.3/akmod-macbook-cs8409-0.1.20261205-1.fc44.x86_64.rpm
-06e0afd1493197c4531f78431baf2c984b984dad966f8a6d4274d6b0bc32f88b  ./rpms-fc44-audio-7.3/macbook-cs8409-kmod-common-0.1.20261205-1.fc44.x86_64.rpm
 20835324fc6abe892e2b8d80dfd551e91c4fa952ebaa7e12a21f34037b6d9c0c  ./rpms-fc45/akmod-macbook-cs8409-0.1.20261205-1.fc45.x86_64.rpm
 e8b0f7fc629c5e02c3f4d40ee618bc77aaa4e7110378f9f3d28acc6c15d3ece7  ./rpms-fc45/akmod-macbook-t1-touchbar-0.1.20261110-1.fc45.x86_64.rpm
 04508bf02187bade2cbf6a0fec647df210358b2790708edeaa00d65823fc569a  ./rpms-fc45/macbook-cs8409-kmod-common-0.1.20261205-1.fc45.x86_64.rpm
 f93a51f83bd5a5bee9f0353e4ef5476cdde21da3e3836fdedbe8949a4bc2b398  ./rpms-fc45/macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc45.x86_64.rpm
-a0b8154a152ce7a91d205336a9520c93e992ff32b782ae74f4d79d4e0a00b21c  ./rpms/macbook-cs8409-kmod-common-0.1.20261101-1.fc44.x86_64.rpm
+06e0afd1493197c4531f78431baf2c984b984dad966f8a6d4274d6b0bc32f88b  ./rpms/macbook-cs8409-kmod-common-0.1.20261205-1.fc44.x86_64.rpm
 2cde7621dc9500b730b045d4599c2b4133e49928eda1c8690d0e87c9414c5c3c  ./rpms/macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc44.x86_64.rpm

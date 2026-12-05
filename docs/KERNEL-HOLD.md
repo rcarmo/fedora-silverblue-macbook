@@ -76,13 +76,13 @@ kernel+initramfs takes about 250 MB.
 
 ## Leaving the hold
 
-Audio 0.1.20261205 (fc44/fc45) supports 7.3, though not yet on hardware. Moving to
+Audio 0.1.20261205 (fc44/fc45) supports 7.3; it is hardware-validated on Fedora 45. Moving to
 Fedora 45 drops the hold automatically ([readiness](FEDORA-45.md)). To leave it on
 Fedora 44 instead, swap in the fc44 0.1.20261205 audio pair and drop the override
 in one transaction (not yet run on the reference machine):
 
 ```bash
-K=rebuild-kit/rpms-fc44-audio-7.3
+K=rebuild-kit/rpms
 sudo rpm-ostree override reset kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra \
   --uninstall=akmod-macbook-cs8409 --uninstall=macbook-cs8409-kmod-common \
   --install="$PWD/$K/akmod-macbook-cs8409-0.1.20261205-1.fc44.x86_64.rpm" \

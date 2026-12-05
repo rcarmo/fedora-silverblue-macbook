@@ -8,14 +8,15 @@ verification; this page is an inventory, not a second install procedure.
 
 ## Package set
 
-| Driver | Version | Verification |
-|---|---|---|
-| Touch Bar akmod + common | **0.1.20261110-1** | Idle blank/wake, keys, Fn and attended deep S3 passed |
-| Audio akmod + common | **0.1.20261101-1** | Speakers and resume checked; builds only for kernel 7.2.x |
+| Driver | Version | Kernels | Verification |
+|---|---|---|---|
+| Touch Bar akmod + common | **0.1.20261110-1** | builds against installed headers | Hardware-validated on 7.2.13, 7.2.15 (F44) and 7.3.6-300.fc45 (F45): keys, Fn, idle blank, S3 |
+| Audio akmod + common | **0.1.20261205-1** | **7.2.x and 7.3.x** only | Hardware-validated on 7.3.6-300.fc45. On 7.2 its compiled code is identical to 0.1.20261101, validated on 7.2.13/7.2.15 |
 
-Reference kernel: **7.2.13-200.fc44** (original validation); **7.2.15** staged via
-[kernel hold](../docs/KERNEL-HOLD.md). Post-boot consistency audit: **0 failures**.
-Other deployments need their own compatibility and hardware checks.
+Pick the directory for your release: **Fedora 45 → `rpms-fc45/`**, **Fedora 44 → `rpms/`**.
+Fedora 44 on a 7.3 kernel is build-validated only. See the
+[support matrix](../README.md#supported-fedora-and-kernel-versions). Audio 0.1.20261101
+(7.2-only) is kept as source and history in `packaging/`, not in the kit.
 
 ## Contents
 
@@ -24,9 +25,8 @@ Other deployments need their own compatibility and hardware checks.
 
 | Item | Purpose |
 |---|---|
-| `rpms/` | Fedora 44 driver akmod/common pairs (installed set); embedded SRPMs provide rebuild inputs |
-| `rpms-fc44-audio-7.3/` | Fedora 44 audio 0.1.20261205 pair, for leaving the [kernel hold](../docs/KERNEL-HOLD.md#leaving-the-hold) on F44 |
-| `rpms-fc45/` | Fedora 45 pairs: audio 0.1.20261205 (7.2 + 7.3 trees), Touch Bar 0.1.20261110; used by `tools/rebase-fedora45.sh` |
+| `rpms/` | **Fedora 44** pairs (`.fc44`): audio 0.1.20261205 (7.2 + 7.3 trees), Touch Bar 0.1.20261110 |
+| `rpms-fc45/` | **Fedora 45** pairs (`.fc45`): the same versions; also used by `tools/rebase-fedora45.sh` |
 | `files/etc/firmware/macbook-wifi/` | BCM43602 board NVRAM for dual-band Wi-Fi |
 | Wi-Fi modprobe/dracut configuration | Include NVRAM and `brcmfmac-wcc` at boot |
 | USB-C udev rule + runtime service | Keep Alpine Ridge USB-C hotplug detection working |

@@ -4,7 +4,9 @@
 
 **Promising awake-power result, not a finished suspend fix.** One short attended
 trial on 2026-11-10 reduced draw by about **1.6 W**. All original L1 settings were
-restored and verified afterward. No ASPM boot service or resume hook is installed.
+restored and verified afterward. *Update:* L1 is now enabled in GNOME Power Saver by
+the installed `macbook-tb-aspm` service, and was validated with S3 and hotplug on
+Fedora 45; see [Power Saver & thermals](POWER-THERMALS.md).
 
 ## What was measured
 

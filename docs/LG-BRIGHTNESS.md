@@ -5,7 +5,8 @@
 ## Tested scope and outcome
 
 Tested **2026-11-14** on the reference MacBookPro13,2, Fedora Silverblue 44,
-kernel 7.2.13, GNOME Wayland, with an LG UltraFine identifying as a **22-inch,
+kernel 7.2.13, GNOME 50 Wayland, and again on **2026-12-05** on Fedora 45 / kernel
+7.3.6 / GNOME 51 (Quick Settings slider on right and left USB-C ports), with an LG UltraFine identifying as a **22-inch,
 4096×2304** display. Its USB Controls device is **043e:9a40**, interface **01**.
 Other LG models, the Kuycon P20, docks and general external-display support are
 not established by this test. The tool deliberately rejects different HID

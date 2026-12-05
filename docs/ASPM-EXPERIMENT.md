@@ -5,7 +5,9 @@
 **Not an installation step.** The short trial showed a preliminary awake-power
 saving, but original settings are restored. Direct PCI configuration writes
 bypass firmware/kernel decisions and can freeze the machine even when L1 is
-advertised. There is no persistent ASPM helper in the working setup.
+advertised. The installed setup now enables internal Thunderbolt L1 only in GNOME
+Power Saver, via `macbook-tb-aspm` ([Power Saver & thermals](POWER-THERMALS.md));
+this tool remains for measuring and recovering.
 
 ## What the tool does
 
