@@ -60,3 +60,10 @@ and an SMC fan floor. CPU went 57.8 → 51.5 °C and the bottom case 40 → 38.5
 Fedora 44 moved to kernel 7.3.6, which the audio package rejects. Upgraded to
 44.20261205.0 with the kernel overridden to 7.2.15. Both drivers rebuilt with
 identical code, and the staged audit passed. [Kernel hold](KERNEL-HOLD.md).
+
+## 2026-12-05 — Fedora 45 preparation
+
+Ported the CS8409 Apple driver to Linux 7.3: the package now ships 7.2 and 7.3
+HDA trees. Built fc45 driver RPMs, reviewed GNOME 51 and TuneD 2.29, ran the tests
+on Python 3.15, and added a check-first rebase script.
+[Readiness](FEDORA-45.md).

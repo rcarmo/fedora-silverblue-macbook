@@ -10,18 +10,21 @@ set is covered by the installation guide, not by running build scripts on the ho
 | Package family | Version | Source directory |
 |---|---|---|
 | `macbook-t1-touchbar` | **0.1.20261110-1** | `sources/macbook-t1-touchbar-0.1.20261110/` |
-| `macbook-cs8409` | **0.1.20261101-1** | `sources/macbook-cs8409-0.1.20261101/` |
+| `macbook-cs8409` | **0.1.20261101-1** (installed, F44) | `sources/macbook-cs8409-0.1.20261101/` |
+| `macbook-cs8409` | **0.1.20261205-1** (built fc44 + fc45; for 7.3 / F45) | `sources/macbook-cs8409-0.1.20261205/` (`hda-7.2/`, `hda-7.3/`) |
 
 Each driver is installed as an **akmod + common** pair; update that pair together.
 The current RPMs are published in [the rebuild kit](../rebuild-kit/README.md).
 The reference boot passed the consistency audit and attended deep S3. Touch Bar
 idle blanking and Fn/input behavior also passed. [Patch details](../docs/T1-IDLE-AND-ASPM.md).
 
-**Kernel limit:** audio carries prepared Linux 7.2.13 HDA source and rejects
-builds outside **7.2.x**. Port/test it before a 7.3+ deployment; until then
-[hold the kernel at the newest 7.2.x](../docs/KERNEL-HOLD.md) (7.2.15 builds
-cleanly, with identical codec code). Touch Bar builds against target headers;
-7.2.13 is hardware-validated and 7.2.15 is build-validated.
+**Kernel limit:** audio 0.1.20261101 carries Linux 7.2.13 HDA source and rejects
+builds outside **7.2.x**. 0.1.20261205 adds a Linux 7.3.6 tree and accepts
+**7.2.x or 7.3.x**, choosing the tree by kernel series. Its 7.2 path compiles to
+the same code as 0.1.20261101; its 7.3 path is compile-tested only
+([Fedora 45 readiness](../docs/FEDORA-45.md)). A 7.4+ kernel needs another
+reviewed tree. Touch Bar builds against target headers: 7.2.13 is
+hardware-validated; 7.2.15, 7.3.6-200.fc44 and 7.3.6-300.fc45 are build-validated.
 A compiler success is not a hardware/suspend safety guarantee.
 
 ## Sources and layout
@@ -34,6 +37,7 @@ A compiler success is not a hardware/suspend safety guarantee.
 | `patches/0001-*` | Touch Bar reset-resume cache invalidation |
 | `patches/0002-*` | CS8409 `.probe` and resume reinitialisation |
 | `patches/0003-*` | T1 idle blanking via MODE_OFF |
+| `patches/0004-*` | CS8409 Apple jack-table helpers for the Linux 7.3 linked-list `jacktbl` |
 | `tests/test-touchbar-idle.py` | Mocked worker/input regression test |
 | `logs/` | Build and deployment audit records |
 

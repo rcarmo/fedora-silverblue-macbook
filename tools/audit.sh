@@ -5,9 +5,14 @@ set -u
 export PATH=/usr/sbin:/usr/bin LC_ALL=C
 A=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 P=$A/packaging
+# Driver versions + dist tag are read from the audited deployment (below); these are fallbacks.
 TV=0.1.20261110
 AV=0.1.20261101
-rpm_dir() { local d=$P/rpms/$1; [[ -d $d ]] || d=$A/rebuild-kit/rpms; echo "$d"; }
+DIST=fc44
+# Directory holding a given RPM file: local build archive first, then the release kit.
+rpm_dir() { local f=$1 d
+  for d in "$P/rpms/$2" "$A/rebuild-kit/rpms-$DIST" "$A/rebuild-kit/rpms"; do [[ -f $d/$f ]] && { echo "$d"; return; }; done
+  echo "$A/rebuild-kit/rpms"; }
 skip() { echo "  skip $* (not in this checkout)"; }
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -31,24 +36,39 @@ STAGED=$(rpm-ostree status --json | python3 -c 'import json,sys; d=json.load(sys
 TARGET_KIND=$(rpm-ostree status --json | python3 -c 'import json,sys; print("staged" if any(x.get("staged") for x in json.load(sys.stdin)["deployments"]) else "booted")')
 # Kernel of the audited deployment (the reference set accepts only 7.2.x for audio).
 KV=$(ostree ls "$STAGED" /usr/lib/modules 2>/dev/null | awk '$NF ~ /\.fc[0-9]+\.x86_64$/ {print $NF}' | sed 's#.*/##' | sort -V | tail -1)
-echo "Auditing $TARGET_KIND deployment ${STAGED:0:12} (kernel $KV)"
-[[ $KV == 7.2.* ]] || echo "  WARN kernel $KV is outside the validated 7.2.x audio gate"
+# Requested local driver packages of the audited deployment -> versions and dist tag.
+LOCAL=$(rpm-ostree status --json | python3 -c 'import json,sys
+dd=json.load(sys.stdin)["deployments"]; d=([x for x in dd if x.get("staged")] or [x for x in dd if x.get("booted")])[0]
+print(" ".join(sorted(d.get("requested-local-packages",[]))))')
+for n in $LOCAL; do
+  case $n in
+    akmod-macbook-t1-touchbar-*) v=${n#akmod-macbook-t1-touchbar-}; TV=${v%%-*}; r=${v#*-}; r=${r%.x86_64}; DIST=${r#*.} ;;
+    akmod-macbook-cs8409-*)      v=${n#akmod-macbook-cs8409-};      AV=${v%%-*} ;;
+  esac
+done
+echo "Auditing $TARGET_KIND deployment ${STAGED:0:12} (kernel $KV, $DIST; touchbar $TV, audio $AV)"
+case $AV in
+  0.1.20261101|0.1.20261031) [[ $KV == 7.2.* ]] || echo "  WARN kernel $KV is outside audio $AV's 7.2.x gate" ;;
+  *) case $KV in 7.2.*) ;; 7.3.*) echo "  info audio $AV uses its hda-7.3 tree (compile-tested; hardware acceptance pending)" ;;
+       *) echo "  WARN kernel $KV is outside audio $AV's 7.2.x/7.3.x gate" ;; esac ;;
+esac
 
 echo "== A. sources / patches / tarballs / specs / SRPMs"
 for pkg in macbook-t1-touchbar macbook-cs8409; do
   ver=$AV; [[ $pkg == macbook-t1-touchbar ]] && ver=$TV
-  RPMDIR=$(rpm_dir "$ver")
+  RPMDIR=$(rpm_dir "akmod-$pkg-$ver-1.$DIST.x86_64.rpm" "$ver")
   old=$P/sources/$pkg-0.1.20261031 new=$P/sources/$pkg-$ver
   mkdir -p "$T/tar-$pkg"; tar -xzf "$P/tarballs/$pkg-$ver.tar.gz" -C "$T/tar-$pkg"
   chk "diff -r '$new' '$T/tar-$pkg/$pkg-$ver'" "$pkg: local tarball == source dir"
   echo "       changed files vs 0.1.20261031: $(diff -rq "$old" "$new" | sed -E "s#$P/sources/##g; s#Files ([^ ]+) and [^ ]+ differ#\1#; s#Only in ([^:]+): #+\1/#" | tr '\n' ' ')"
   # SRPM embedded in the akmod RPM that rpm-ostree layered
-  mkdir -p "$T/akmod-$pkg" && (cd "$T/akmod-$pkg" && rpm2cpio "$RPMDIR/akmod-$pkg-$ver-1.fc44.x86_64.rpm" | cpio -idm --quiet)
+  mkdir -p "$T/akmod-$pkg" && (cd "$T/akmod-$pkg" && rpm2cpio "$RPMDIR/akmod-$pkg-$ver-1.$DIST.x86_64.rpm" | cpio -idm --quiet)
   srpm=$(ls "$T/akmod-$pkg"/usr/src/akmods/*.src.rpm)
   mkdir -p "$T/srpm-$pkg" && (cd "$T/srpm-$pkg" && rpm2cpio "$srpm" | cpio -idm --quiet)
-  chk "[[ \$(basename '$srpm') == $pkg-kmod-$ver-1.fc44.src.rpm ]]" "$pkg: akmod embeds SRPM $(basename "$srpm")"
+  chk "[[ \$(basename '$srpm') == $pkg-kmod-$ver-1.$DIST.src.rpm ]]" "$pkg: akmod embeds SRPM $(basename "$srpm")"
   chk "cmp '$T/srpm-$pkg/$pkg-$ver.tar.gz' '$P/tarballs/$pkg-$ver.tar.gz'" "$pkg: SRPM tarball == local tarball"
-  chk "cmp '$T/srpm-$pkg/$pkg-kmod.spec' '$P/$pkg-kmod.spec'" "$pkg: SRPM spec == packaging/$pkg-kmod.spec"
+    spec=$P/$pkg-kmod.spec; [[ -f $P/superseded/$pkg-kmod-$ver.spec ]] && spec=$P/superseded/$pkg-kmod-$ver.spec
+  chk "cmp '$T/srpm-$pkg/$pkg-kmod.spec' '$spec'" "$pkg: SRPM spec == ${spec#$A/}"
 done
 cp -a $P/sources/macbook-t1-touchbar-0.1.20261031 "$T/p1" && (cd "$T/p1" && patch -s -p1 < $P/patches/0001-appletb-reset-resume-invalidate-cached-mode.patch)
 chk "cmp '$T/p1/apple-touchbar.c' '$P/sources/macbook-t1-touchbar-0.1.20261101/apple-touchbar.c'" "patch 0001 reproduces apple-touchbar.c"
@@ -57,7 +77,14 @@ chk "cmp '$T/p2/hda/codecs/cirrus/cirrus_apple.h' '$P/sources/macbook-cs8409-0.1
 chk "cmp '$A/touchbar/t1-socw/macbook_t1_socw.c' '$P/sources/macbook-t1-touchbar-$TV/macbook_t1_socw.c'" "touchbar/t1-socw/macbook_t1_socw.c == packaged copy"
 cp -a "$P/sources/macbook-t1-touchbar-0.1.20261101" "$T/p3" && (cd "$T/p3" && patch -s -p1 < "$P/patches/0003-appletb-t1-idle-mode-off.patch")
 chk "cmp '$T/p3/apple-touchbar.c' '$P/sources/macbook-t1-touchbar-$TV/apple-touchbar.c'" "patch 0003 reproduces T1 idle fix"
-for ver in "$TV" "$AV"; do
+N=$P/sources/macbook-cs8409-0.1.20261205
+if [[ -d $N ]]; then  # two-tree audio package (7.2 + 7.3)
+  cp -a "$P/sources/macbook-cs8409-0.1.20261101/hda/codecs/cirrus" "$T/p4" && (cd "$T/p4" && patch -s -p4 < "$P/patches/0004-cs8409-apple-jacktbl-linked-list-7.3.patch")
+  chk "cmp '$T/p4/cirrus_apple.h' '$N/hda-7.2/codecs/cirrus/cirrus_apple.h'" "patch 0004 reproduces 7.3 jack-table port"
+  chk "diff -rq '$N/hda-7.2/codecs/cirrus' '$N/hda-7.3/codecs/cirrus'" "audio 0.1.20261205: hda-7.2 and hda-7.3 Apple cirrus sources identical"
+  chk "diff -rq -x cirrus_apple.h '$P/sources/macbook-cs8409-0.1.20261101/hda' '$N/hda-7.2'" "audio 0.1.20261205: hda-7.2 == 0.1.20261101 tree apart from cirrus_apple.h"
+fi
+for ver in $(printf '%s\n' "$TV" "$AV" | sort -u); do
   [[ -f $P/rpms/$ver/SHA256SUMS ]] && chk "(cd '$P/rpms/$ver' && sha256sum -c --quiet SHA256SUMS)" "packaging/rpms/$ver SHA256SUMS" || skip "packaging/rpms/$ver"
 done
 
@@ -119,7 +146,12 @@ echo "== D. installed host files vs manifests"
 declare -A M=()
 while read -r f; do M[${f#$A/rebuild-kit/files}]=$f; done < <(find $A/rebuild-kit/files -type f | sort)
 chk "(cd $A/rebuild-kit && sha256sum -c --quiet SHA256SUMS)" "rebuild-kit SHA256SUMS"
-for r in $A/rebuild-kit/rpms/*.rpm; do ver=$AV; [[ $(basename "$r") == *macbook-t1-touchbar* ]] && ver=$TV; q=$P/rpms/$ver/$(basename "$r"); [[ -f $q ]] || { skip "$q"; continue; }; cmp -s "$r" "$q" && ok "kit rpm == packaging: $(basename "$r")" || bad "kit rpm differs: $r"; done
+for r in $A/rebuild-kit/rpms/*.rpm $A/rebuild-kit/rpms-*/*.rpm; do
+  [[ -f $r ]] || continue
+  b=$(basename "$r"); ver=$(sed -E 's/.*-(0\.1\.[0-9]{8})-[0-9]+\..*/\1/' <<<"$b"); q=$P/rpms/$ver/$b
+  [[ -f $q ]] || { skip "$q"; continue; }
+  cmp -s "$r" "$q" && ok "kit rpm == packaging: ${r#$A/rebuild-kit/}" || bad "kit rpm differs: $r"
+done
 if [[ -f /usr/local/lib/macbook-t1-socw/$KV/macbook_t1_socw.ko ]]; then
   [[ $(fp /usr/local/lib/macbook-t1-socw/$KV/macbook_t1_socw.ko) == "${FP[macbook_t1_socw]}" ]] && ok "optional /usr/local socw fallback == akmod build" || bad "socw fallback differs"
 fi

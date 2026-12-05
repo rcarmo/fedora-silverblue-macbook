@@ -25,6 +25,7 @@ speakers, dual-band Wi-Fi and deep suspend work with the included setup.
 | See the latest verified state | [Current status](PROGRESS.md) |
 | Investigate awake battery draw | [Power Saver & thermals](docs/POWER-THERMALS.md), [ASPM results](docs/ASPM-RESULTS.md) |
 | Rebuild the drivers | [Packaging guide](packaging/README.md) |
+| Move to Fedora 45 | [Fedora 45 readiness](docs/FEDORA-45.md) |
 | Browse the evidence and history | [Documentation index](docs/README.md) |
 
 ## Hardware status
@@ -68,7 +69,7 @@ Do not confuse the awake-power experiment with the validated suspend recipe.
 - [`rebuild-kit/`](rebuild-kit/README.md) — installable configuration, local RPMs and checksums.
 - [`packaging/`](packaging/README.md) — driver sources, patches, specs and build instructions.
 - [`tools/`](docs/FILE-MAP.md) — consistency audit, attended S3 test, ASPM diagnostics and power/thermal installer.
-- [`extensions/`](extensions/) — optional GNOME Shell 50 LG brightness slider; [installation](docs/LG-BRIGHTNESS.md).
+- [`extensions/`](extensions/) — optional GNOME Shell 50/51 LG brightness slider; [installation](docs/LG-BRIGHTNESS.md).
 - [`docs/`](docs/README.md) — current guides, experiment results and historical references.
 - `sleep/`, `wifi/`, `audio/`, `touchbar/` — detailed investigations, not alternative install guides.
 

@@ -9,9 +9,10 @@ UUID=lg-brightness@macbook-fedora-audit
 SOURCE="$ROOT/extensions/$UUID"
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 STATE=${XDG_STATE_HOME:-$HOME/.local/state}
-[[ $(gnome-shell --version) == 'GNOME Shell 50.'* ]] || {
-    echo 'This extension targets GNOME Shell 50 only.' >&2; exit 1;
-}
+case $(gnome-shell --version) in
+    'GNOME Shell 50.'*|'GNOME Shell 51.'*) ;;
+    *) echo 'This extension targets GNOME Shell 50 and 51 only.' >&2; exit 1 ;;
+esac
 [[ -x /usr/local/bin/lg-brightness ]] || {
     echo 'First install the brightness backend: see docs/LG-BRIGHTNESS.md.' >&2; exit 1;
 }

@@ -23,7 +23,7 @@ failure on another device behind the LG's USB hub; it is not proven causal.
 The earlier P20 connection supplied laptop charging but did not yield display
 detection in the captured checks. Its failure remains unresolved.
 
-## GNOME Quick Settings extension (Shell 50)
+## GNOME Quick Settings extension (Shell 50, 51)
 
 The main desktop interface is a separate **LG Brightness** slider in Quick
 Settings. It does not replace GNOME's laptop brightness control. The optional
@@ -74,8 +74,11 @@ journalctl --user -b --no-pager | grep -F 'LG Brightness'
 lg-brightness get
 ```
 
-This targets **GNOME Shell 50 only**; private Shell APIs can change between
-releases. The controller/async backend and package contents are tested with GJS;
+This targets **GNOME Shell 50**, the tested version, and **51** (Fedora 45). For 51, every
+Shell API the extension uses was checked against the gnome-shell 51.1 sources:
+`QuickSlider` (`icon-name`/`icon-label`, `.slider`, `BoxLayout` child), `SystemIndicator`,
+`addExternalIndicator(indicator, colSpan)`, `notifyError` and the slider drag signals. It has not
+yet been run live on 51. Private Shell APIs can change between releases. The controller/async backend and package contents are tested with GJS;
 live panel rendering, drag/keyboard input, disable/re-enable and reconnect still
 need attended acceptance after login. Do not equate packaging tests with a
 completed desktop UI acceptance test.

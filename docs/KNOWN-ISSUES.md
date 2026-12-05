@@ -14,7 +14,7 @@ its limits and the rules that prevent known failures.
 | Live-unbind/rebind the iBridge/T1 | Can wedge the Touch Bar. Use its existing `idle_timeout` mode-refresh path, not a USB reset experiment. |
 | Rebind the HDA controller (`00:1f.3`) or reload `snd_hda_codec_cs8409` after sleep | S3 resets the codec subsystem ID; the Apple path can be lost until reboot. |
 | Play audio directly to `hw:0,0` / `plughw:0,0` | No hardware volume protection; potentially very loud. Use PipeWire at low software volume. |
-| Treat this audio package as kernel-independent | It only builds for **7.2.x**. Port/test it before a 7.3+ deployment, or [hold the kernel at 7.2.x](KERNEL-HOLD.md) while upgrading the rest. |
+| Treat this audio package as kernel-independent | 0.1.20261101 builds only for **7.2.x**; 0.1.20261205 for **7.2.x/7.3.x** (7.3 compile-tested only). Review a new tree before 7.4+, or [hold the kernel](KERNEL-HOLD.md). |
 | Copy blanket PCI/D3cold hooks or force ASPM globally | Device capability alone does not establish safety. The kit's `macbook-tb-aspm` touches only six internal TB links. |
 
 ## Working, with caveats

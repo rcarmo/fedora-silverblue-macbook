@@ -22,6 +22,7 @@ installation. Start with the current guides below, not the investigation scripts
 
 - [Driver packaging](../packaging/README.md) — rebuild/versioning procedure and the audio kernel gate.
 - [Kernel hold](KERNEL-HOLD.md) — upgrade the OS while keeping the newest 7.2.x kernel for audio.
+- [Fedora 45 readiness](FEDORA-45.md) — 7.3 audio port, fc45 packages, GNOME 51/TuneD 2.29 review and the staged rebase.
 - [Touch Bar idle fix](T1-IDLE-AND-ASPM.md) — patch provenance and hardware acceptance.
 - [File map](FILE-MAP.md) — sources, tools, evidence locations and upstream commits.
 - [Timeline](TIMELINE.md) — milestones rather than a live troubleshooting log.

@@ -10,6 +10,9 @@
 # Large reproducible inputs
 linux-7.2.13.tar.xz
 linux-7.2.13-hda/
+linux-7.2.13-full/
+linux-7.3.6.tar.xz
+linux-7.3.6-hda/
 # Build products
 *.o
 *.mod

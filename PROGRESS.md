@@ -47,6 +47,23 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 - Kuycon P20 charged the laptop but was not detected during the captured checks;
   its failure remains unresolved. This does not validate general display support.
 
+## Fedora 45 preparation — 2026-12-05
+
+- F45 (45.20261205.0) ships kernel 7.3.6-300, GNOME 51.1, Python 3.15 and TuneD 2.29.
+  [Readiness](docs/FEDORA-45.md).
+- Audio **0.1.20261205**: adds a Linux 7.3.6 HDA tree (kernel.org tarball;
+  signed checksum verified) and ports the Apple jack-table helpers to 7.3's
+  linked list. The 7.2 path compiles to identical code. Built and
+  akmods-tested for 7.2.15, 7.3.6-200.fc44 and 7.3.6-300.fc45.
+- Touch Bar 0.1.20261110 rebuilt as fc45; compiles on 7.3.6. fc45 RPMs are in
+  `rebuild-kit/rpms-fc45/`.
+- LG extension declares GNOME 51 after an API review against gnome-shell 51.1.
+  TuneD 2.29 defaults are unchanged. All 59 tests pass on Python 3.15/GJS 1.90.
+- `tools/rebase-fedora45.sh` (`--check` passes) stages the rebase without
+  rebooting. `tools/audit.sh` now reads driver versions and dist from the deployment.
+- **Pending:** stage and audit the rebase, then attended F45 acceptance; 7.3
+  audio has not run on hardware.
+
 ## OS upgrade with kernel hold — 2026-12-05
 
 - Fedora moved to kernel 7.3.6, which the audio package refuses to build for.
@@ -89,7 +106,8 @@ These raw logs are excluded from the public export; the guides reproduce the fin
    Wi-Fi 2.4/5 GHz, one deep S3.
 2. In Power Saver: right/left USB-C hotplug with Thunderbolt L1 enabled; watch
    for AER/PCIe errors.
-3. Port the audio package to 7.3 before leaving the kernel hold.
+3. Rebase to Fedora 45 (`tools/rebase-fedora45.sh`), then attended acceptance,
+   speakers first. [Checklist](docs/FEDORA-45.md#attended-acceptance-on-f45).
 2. Validate headphone output, Bluetooth pairing, left-side USB-C and docks.
 3. Monitor occasional early S3 wakes and trackpad phantom clicks.
 4. **Before a kernel 7.3+ update:** port/test the audio package or remove it;

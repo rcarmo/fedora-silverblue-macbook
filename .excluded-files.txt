@@ -131,7 +131,14 @@ packaging/rpms/0.1.20261101/macbook-cs8409-kmod-common-0.1.20261101-1.fc44.x86_6
 packaging/rpms/0.1.20261101/macbook-t1-touchbar-kmod-common-0.1.20261101-1.fc44.x86_64.rpm
 packaging/rpms/0.1.20261110/SHA256SUMS
 packaging/rpms/0.1.20261110/akmod-macbook-t1-touchbar-0.1.20261110-1.fc44.x86_64.rpm
+packaging/rpms/0.1.20261110/akmod-macbook-t1-touchbar-0.1.20261110-1.fc45.x86_64.rpm
 packaging/rpms/0.1.20261110/macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc44.x86_64.rpm
+packaging/rpms/0.1.20261110/macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc45.x86_64.rpm
+packaging/rpms/0.1.20261205/SHA256SUMS
+packaging/rpms/0.1.20261205/akmod-macbook-cs8409-0.1.20261205-1.fc44.x86_64.rpm
+packaging/rpms/0.1.20261205/akmod-macbook-cs8409-0.1.20261205-1.fc45.x86_64.rpm
+packaging/rpms/0.1.20261205/macbook-cs8409-kmod-common-0.1.20261205-1.fc44.x86_64.rpm
+packaging/rpms/0.1.20261205/macbook-cs8409-kmod-common-0.1.20261205-1.fc45.x86_64.rpm
 sleep/acpi-tables/DSDT.dat
 sleep/acpi-tables/DSDT.dsl
 sleep/acpi-tables/SSDT1.dat

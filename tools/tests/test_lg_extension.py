@@ -18,7 +18,8 @@ class ExtensionTests(unittest.TestCase):
     def test_metadata_and_lifecycle_contract(self):
         metadata = json.loads((SOURCE / 'metadata.json').read_text())
         self.assertEqual(metadata['uuid'], UUID)
-        self.assertEqual(metadata['shell-version'], ['50'])
+        # 51: API surface reviewed against gnome-shell 51.1 (Fedora 45) sources.
+        self.assertEqual(metadata['shell-version'], ['50', '51'])
         source = (SOURCE / 'extension.js').read_text()
         self.assertIn('addExternalIndicator(this._indicator, 2)', source)
         self.assertIn('monitors-changed', source)

@@ -24,7 +24,9 @@ Other deployments need their own compatibility and hardware checks.
 
 | Item | Purpose |
 |---|---|
-| `rpms/` | Both driver akmod/common pairs; embedded SRPMs provide rebuild inputs |
+| `rpms/` | Fedora 44 driver akmod/common pairs (installed set); embedded SRPMs provide rebuild inputs |
+| `rpms-fc44-audio-7.3/` | Fedora 44 audio 0.1.20261205 pair, for leaving the [kernel hold](../docs/KERNEL-HOLD.md#leaving-the-hold) on F44 |
+| `rpms-fc45/` | Fedora 45 pairs: audio 0.1.20261205 (7.2 + 7.3 trees), Touch Bar 0.1.20261110; used by `tools/rebase-fedora45.sh` |
 | `files/etc/firmware/macbook-wifi/` | BCM43602 board NVRAM for dual-band Wi-Fi |
 | Wi-Fi modprobe/dracut configuration | Include NVRAM and `brcmfmac-wcc` at boot |
 | USB-C udev rule + runtime service | Keep Alpine Ridge USB-C hotplug detection working |
