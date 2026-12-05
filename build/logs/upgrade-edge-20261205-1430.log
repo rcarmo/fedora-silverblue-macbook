@@ -1,0 +1,15 @@
+2 metadata, 0 content objects fetched; 828 B transferred in 2 seconds; 0 bytes content written
+Checking out tree e319f23...done
+Enabled rpm-md repositories: microsoft-edge copr:copr.fedorainfracloud.org:phracek:PyCharm rpmfusion-nonfree-nvidia-driver rpmfusion-nonfree-steam copr:copr.fedorainfracloud.org:scottames:ghostty fedora-cisco-openh264 updates fedora updates-archive
+Importing rpm-md...done
+rpm-md repo 'microsoft-edge' (cached); generated: 2026-12-04T17:45:32Z solvables: 909
+rpm-md repo 'copr:copr.fedorainfracloud.org:phracek:PyCharm' (cached); generated: 2026-11-20T11:30:00Z solvables: 15
+rpm-md repo 'rpmfusion-nonfree-nvidia-driver' (cached); generated: 2026-11-24T13:36:00Z solvables: 19
+rpm-md repo 'rpmfusion-nonfree-steam' (cached); generated: 2026-08-12T19:25:53Z solvables: 2
+rpm-md repo 'copr:copr.fedorainfracloud.org:scottames:ghostty' (cached); generated: 2026-11-08T04:03:28Z solvables: 16
+rpm-md repo 'fedora-cisco-openh264' (cached); generated: 2026-03-24T10:56:00Z solvables: 3
+rpm-md repo 'updates' (cached); generated: 2026-12-05T00:59:59Z solvables: 16467
+rpm-md repo 'fedora' (cached); generated: 2026-10-28T20:17:49Z solvables: 75855
+rpm-md repo 'updates-archive' (cached); generated: 2026-11-19T21:23:47Z solvables: 11406
+Resolving dependencies...done
+No upgrade available.

@@ -69,6 +69,14 @@ See the [sleep guide](SLEEP.md) for normal behavior and testing.
   With pinned deployments, do not blindly toggle `rpm-ostree rollback`;
   use an explicitly reviewed bootloader choice or deployment index.
 - Wait for long rpm-ostree transactions; a client timeout does not prove failure.
+- Packages layered from a **local RPM** (`LocalPackages`) are pinned at that version;
+  `rpm-ostree upgrade` never updates them from a repo. To make one repo-tracked:
+  `rpm-ostree uninstall NAME --install NAME`. The project's own driver RPMs are
+  deliberately local.
+- **`/boot` is 2 GB, and each deployment with its own kernel+initramfs uses about
+  250–265 MB.** New boot files are written before old deployments are pruned, so
+  keep at least ~300 MB free. Pinned deployments are never pruned; check with
+  `df -h /boot` and unpin obsolete ones with `sudo ostree admin pin --unpin <index>`.
 - `/run` sleep overrides were blocked by SELinux in an earlier test, silently
   leaving s2idle selected. Use the installed `/etc` configuration and verify
   **`PM: suspend entry (deep)`** in the kernel journal.

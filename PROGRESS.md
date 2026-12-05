@@ -47,6 +47,17 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 - Kuycon P20 charged the laptop but was not detected during the captured checks;
   its failure remains unresolved. This does not validate general display support.
 
+## Pending update — 2026-12-05
+
+The only available update was Microsoft Edge 157 → 158. Edge had been layered
+as a local RPM, which rpm-ostree never upgrades from the repo. It is now
+repo-tracked (`rpm-ostree uninstall microsoft-edge-stable --install microsoft-edge-stable`),
+so future Edge updates arrive with normal upgrades. Staged: base, kernel and drivers
+unchanged; staged audit **0 failures**. Awaiting the user's reboot.
+**`/boot`:** 320 MB free before this reboot and about 55 MB after. The next update needs about 265 MB,
+so unpin obsolete recovery deployments first
+([maintenance](docs/KNOWN-ISSUES.md#installation-and-maintenance-traps)).
+
 ## Fedora 45 booted — 2026-12-05
 
 Running 45.20261205.0 / kernel 7.3.6-300.fc45, GNOME 51.1. Booted audit:
