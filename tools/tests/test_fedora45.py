@@ -61,6 +61,13 @@ class Fedora45ReadinessTests(unittest.TestCase):
                 self.assertTrue(stripped.startswith(('echo', '#')), stripped)
         # Refuses to stack on an existing staged deployment.
         self.assertIn('already staged', text)
+        # Kernel-bound layered packages are dropped in step 1 and re-resolved on F45.
+        self.assertIn('BUILDDEPS=(akmods kernel-devel-matched)', text)
+        self.assertIn('"${UNINSTALL[@]}" "${RELAYER[@]}"', text)
+        self.assertIn('STEP2+=("--install=$p")', text)
+        # A failed step 2 must not leave the driverless pending deployment behind.
+        tail = text[text.index('if ! "${STEP2[@]}"'):]
+        self.assertIn('rpm-ostree cleanup -p', tail.split('fi', 1)[0])
 
     def test_extension_declares_gnome_51(self):
         meta = json.loads((ROOT / 'extensions/lg-brightness@macbook-fedora-audit/metadata.json').read_text())

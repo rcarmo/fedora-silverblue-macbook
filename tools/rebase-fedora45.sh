@@ -7,16 +7,21 @@
 #   pkexec /usr/bin/rpm-ostree cleanup -p             # discard the staged rebase
 #
 # Steps (each builds on the pending deployment; nothing is booted in between):
-#   1. Drop the 7.2.x kernel hold (if any), the fc44 driver packages and, if F45's
-#      base no longer ships it, the noopenh264 removal.
-#   2. rpm-ostree rebase to fedora/45 and layer the fc45 driver RPMs from
-#      rebuild-kit/rpms-fc45 (audio 0.1.20261205 uses its hda-7.3 tree on 7.3.x).
+#   1. Drop the 7.2.x kernel hold (if any), the fc44 driver packages, the layered
+#      akmods + kernel-devel-matched (override reset resolves layered packages from
+#      rpm-ostree's cache, which only has the 7.2.x kernel-devel-matched) and, if
+#      F45's base no longer ships it, the noopenh264 removal.
+#   2. rpm-ostree rebase to fedora/45: re-layer akmods + kernel-devel-matched from
+#      the F45 repos and the fc45 driver RPMs from rebuild-kit/rpms-fc45 (audio
+#      0.1.20261205 uses its hda-7.3 tree on 7.3.x). If step 2 fails, the
+#      intermediate (driverless) pending deployment is discarded automatically.
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin LC_ALL=C
 A=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 REMOTE=fedora; BRANCH=fedora/45/x86_64/silverblue; REF=$REMOTE:$BRANCH
 KIT=$A/rebuild-kit/rpms-fc45
 DRIVERS=(akmod-macbook-cs8409 macbook-cs8409-kmod-common akmod-macbook-t1-touchbar macbook-t1-touchbar-kmod-common)
+BUILDDEPS=(akmods kernel-devel-matched)   # kernel-version bound layered packages
 CHECK=0; [[ ${1:-} == --check ]] && CHECK=1
 fail() { echo "ERROR: $*" >&2; exit 1; }
 note() { echo "  - $*"; }
@@ -46,6 +51,9 @@ print(" ".join(sorted({p.rsplit("-", 2)[0] for p in b.get("requested-base-local-
 read -r -a LOCAL <<<"$(python3 -c 'import json,sys
 b=[d for d in json.load(sys.stdin)["deployments"] if d.get("booted")][0]
 print(" ".join(b.get("requested-local-packages",[])))' <<<"$STATUS")"
+REQUESTED=$(python3 -c 'import json,sys
+b=[d for d in json.load(sys.stdin)["deployments"] if d.get("booted")][0]
+print(" ".join(b.get("requested-packages",[])))' <<<"$STATUS")
 REMOVALS=$(python3 -c 'import json,sys
 b=[d for d in json.load(sys.stdin)["deployments"] if d.get("booted")][0]
 print(" ".join(b.get("requested-base-removals",[])))' <<<"$STATUS")
@@ -53,7 +61,10 @@ UNINSTALL=()
 for d in "${DRIVERS[@]}"; do
   for p in "${LOCAL[@]}"; do [[ $p == "$d"-0.* ]] && UNINSTALL+=("$d"); done
 done
+RELAYER=()
+for p in "${BUILDDEPS[@]}"; do [[ " $REQUESTED " == *" $p "* ]] && RELAYER+=("$p"); done
 note "kernel hold to drop: ${HOLD[*]:-none}"
+note "kernel-bound layered packages to re-resolve on F45: ${RELAYER[*]:-none}"
 note "fc44 driver packages to replace: ${UNINSTALL[*]:-none}"
 note "base removals kept: ${REMOVALS:-none}"
 
@@ -73,22 +84,27 @@ fi
 
 STEP1=(rpm-ostree override reset)
 STEP1+=("${HOLD[@]}" "${RESET_REMOVAL[@]}")
-for u in "${UNINSTALL[@]}"; do STEP1+=("--uninstall=$u"); done
+for u in "${UNINSTALL[@]}" "${RELAYER[@]}"; do STEP1+=("--uninstall=$u"); done
 STEP2=(rpm-ostree rebase "$REF")
+for p in "${RELAYER[@]}"; do STEP2+=("--install=$p"); done
 for r in "${RPMS[@]}"; do STEP2+=("--install=$r"); done
 
 echo "== Plan"
 if (( ${#HOLD[@]} + ${#RESET_REMOVAL[@]} > 0 )); then echo "  1. ${STEP1[*]}"
-elif (( ${#UNINSTALL[@]} )); then echo "  1. rpm-ostree uninstall ${UNINSTALL[*]}"
+elif (( ${#UNINSTALL[@]} + ${#RELAYER[@]} )); then echo "  1. rpm-ostree uninstall ${UNINSTALL[*]} ${RELAYER[*]}"
 else echo "  1. (nothing to reset)"; fi
 echo "  2. ${STEP2[*]}"
 if (( CHECK )); then echo "Check only: nothing changed."; exit 0; fi
 
 echo "== Step 1"
 if (( ${#HOLD[@]} + ${#RESET_REMOVAL[@]} > 0 )); then "${STEP1[@]}"
-elif (( ${#UNINSTALL[@]} )); then rpm-ostree uninstall "${UNINSTALL[@]}"; fi
-echo "== Step 2 (pull, compose, akmods for the F45 kernel, initramfs)"
-"${STEP2[@]}"
+elif (( ${#UNINSTALL[@]} + ${#RELAYER[@]} )); then rpm-ostree uninstall "${UNINSTALL[@]}" "${RELAYER[@]}"; fi
+echo "== Step 2 (compose, akmods for the F45 kernel, initramfs)"
+if ! "${STEP2[@]}"; then
+  echo "ERROR: step 2 failed; discarding the intermediate pending deployment (it has no drivers)." >&2
+  rpm-ostree cleanup -p || echo "WARNING: run 'rpm-ostree cleanup -p' before any reboot" >&2
+  exit 1
+fi
 echo
 echo "Fedora 45 is STAGED, not booted. Next:"
 echo "  pkexec /usr/bin/bash $A/tools/audit.sh     # audit the staged deployment"

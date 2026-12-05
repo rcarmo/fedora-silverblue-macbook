@@ -47,6 +47,13 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 - Kuycon P20 charged the laptop but was not detected during the captured checks;
   its failure remains unresolved. This does not validate general display support.
 
+## Fedora 45 staged — 2026-12-05
+
+45.20261205.0 / kernel 7.3.6-300.fc45 is staged with both drivers built.
+Staged audit: **0 failures**. The current F44 (7.2.15) deployment is pinned as
+the fallback. Awaiting a user-initiated reboot, then
+[attended acceptance](docs/FEDORA-45.md#attended-acceptance-on-f45).
+
 ## Device-preparation audit — 2026-12-05
 
 Full root audit: **0 failures**, in both Balanced and Power Saver. Per-area results:

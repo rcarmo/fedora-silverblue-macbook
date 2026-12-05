@@ -37,8 +37,13 @@ Everything needed to rebase is prepared and tested **except on hardware**.
    pkexec /usr/bin/bash "$PWD/tools/rebase-fedora45.sh"
    ```
 
-   Step 1 drops the kernel hold and the fc44 driver packages. Step 2 rebases and
-   layers the fc45 RPMs. If F45's base no longer ships `noopenh264`, the script
+   Step 1 drops the kernel hold, the fc44 driver packages and the layered
+   `akmods`/`kernel-devel-matched`. `override reset` resolves layered packages
+   from rpm-ostree's cache, which only has the 7.2.x `kernel-devel-matched`; the
+   first attempt on the reference machine failed (harmlessly) on exactly that.
+   Step 2 rebases, re-layers both from the F45 repos (`kernel-devel-matched`
+   7.3.6-300.fc45) and adds the fc45 driver RPMs. If step 2 fails, the script
+   discards the intermediate, driverless pending deployment. If F45's base no longer ships `noopenh264`, the script
    resets that removal too. Kernel arguments (`firmware_class.path`), the
    `--force` initramfs setting, `/etc` and `/usr/local` carry over unchanged.
 
@@ -57,6 +62,19 @@ Everything needed to rebase is prepared and tested **except on hardware**.
    ```bash
    pkexec /usr/bin/rpm-ostree cleanup -p
    ```
+
+## Staged on the reference machine (2026-12-05)
+
+- 45.20261205.0 staged (`6ead21d0d381`, valid Fedora 45 signature), kernel
+  7.3.6-300.fc45. All four Apple modules are built under `extra/` for it.
+- The staged audit reported **0 failures**: initramfs carries the audio and
+  Touch Bar drivers, `skip_acpi_power=1` and the NVRAM; depmod override and
+  `modules.dep` are correct; the `firmware_class.path` boot argument carries over.
+- Our tools are present (F45 merges `/usr/sbin` into `/usr/bin`; the old paths still
+  resolve). Kernel 18.4 MB + initramfs 246 MB fit in the 329 MB free on `/boot`.
+  Removed base packages do not affect this setup; `gnome-keyring` is replaced by `oo7`.
+- The audited F44 deployment (`82b8ac130bcc`, 44.20261205.0 / 7.2.15) is
+  **pinned** as the known-good fallback boot entry.
 
 ## Attended acceptance on F45
 

@@ -1,0 +1,28 @@
+== Preflight
+  - kit: akmod-macbook-cs8409-0.1.20261205-1.fc45.x86_64.rpm
+  - kit: akmod-macbook-t1-touchbar-0.1.20261110-1.fc45.x86_64.rpm
+  - kit: macbook-cs8409-kmod-common-0.1.20261205-1.fc45.x86_64.rpm
+  - kit: macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc45.x86_64.rpm
+  - /boot free: 329 MB
+  - kernel hold to drop: kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra
+  - fc44 driver packages to replace: akmod-macbook-cs8409 macbook-cs8409-kmod-common akmod-macbook-t1-touchbar macbook-t1-touchbar-kmod-common
+  - base removals kept: noopenh264
+== Pulling fedora:fedora/45/x86_64/silverblue (reused by the rebase)
+3971 metadata, 31109 content objects fetched; 1719851 KiB transferred in 1138 seconds; 4.0 GB content written
+== Plan
+  1. rpm-ostree override reset kernel kernel-core kernel-modules kernel-modules-core kernel-modules-extra --uninstall=akmod-macbook-cs8409 --uninstall=macbook-cs8409-kmod-common --uninstall=akmod-macbook-t1-touchbar --uninstall=macbook-t1-touchbar-kmod-common
+  2. rpm-ostree rebase fedora:fedora/45/x86_64/silverblue --install=/var/home/me/macbook-fedora-audit/rebuild-kit/rpms-fc45/akmod-macbook-cs8409-0.1.20261205-1.fc45.x86_64.rpm --install=/var/home/me/macbook-fedora-audit/rebuild-kit/rpms-fc45/akmod-macbook-t1-touchbar-0.1.20261110-1.fc45.x86_64.rpm --install=/var/home/me/macbook-fedora-audit/rebuild-kit/rpms-fc45/macbook-cs8409-kmod-common-0.1.20261205-1.fc45.x86_64.rpm --install=/var/home/me/macbook-fedora-audit/rebuild-kit/rpms-fc45/macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc45.x86_64.rpm
+== Step 1
+Checking out tree f3f2034...done
+Resolving dependencies...done
+error: Could not depsolve transaction; 2 problems detected:
+ Problem 1: package kernel-devel-matched-7.2.15-200.fc44.x86_64 from @commandline requires kernel-core = 7.2.15-200.fc44, but none of the providers can be installed
+  - cannot install both kernel-core-7.2.15-200.fc44.x86_64 from @commandline and kernel-core-7.3.6-200.fc44.x86_64 from @System
+  - conflicting requests
+  - nothing provides kernel-core = 7.2.13-200.fc44 needed by kernel-devel-matched-7.2.13-200.fc44.x86_64 from @commandline
+ Problem 2: package kernel-devel-matched-7.2.15-200.fc44.x86_64 from @commandline requires kernel-core = 7.2.15-200.fc44, but none of the providers can be installed
+  - cannot install both kernel-core-7.2.15-200.fc44.x86_64 from @commandline and kernel-core-7.3.6-200.fc44.x86_64 from @System
+  - package akmods-0.6.2-14.fc44.noarch from @commandline requires (kernel-devel-matched if kernel-core), but none of the providers can be installed
+  - package kernel-7.3.6-200.fc44.x86_64 from @System requires kernel-core-uname-r = 7.3.6-200.fc44.x86_64, but none of the providers can be installed
+  - conflicting requests
+  - nothing provides kernel-core = 7.2.13-200.fc44 needed by kernel-devel-matched-7.2.13-200.fc44.x86_64 from @commandline

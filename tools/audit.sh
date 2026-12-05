@@ -109,7 +109,8 @@ for f in /usr/local/lib/macbook-t1-socw/$KV/macbook_t1_socw.ko $A/touchbar/t1-so
     c=$(fp "$f"); [[ ${c%%-*} == "${FP[macbook_t1_socw]%%-*}" ]] && ok "socw .text == staged ($LEGACY_KV artifact): $f" || bad "socw .text differs: $f ($c)"
   fi
 done
-if [[ -f $A/audio/resume-fix-livetest/snd-hda-codec-cs8409.ko ]]; then c=$(fp $A/audio/resume-fix-livetest/snd-hda-codec-cs8409.ko)
+if [[ $KV != 7.2.* ]]; then echo "  info audio/resume-fix-livetest is a 7.2-tree artifact; not comparable with the $KV (hda-7.3) build"
+elif [[ -f $A/audio/resume-fix-livetest/snd-hda-codec-cs8409.ko ]]; then c=$(fp $A/audio/resume-fix-livetest/snd-hda-codec-cs8409.ko)
 [[ $KV == "$LEGACY_KV" ]] || { c=${c%%-*}; FPC=${FP[snd-hda-codec-cs8409]%%-*}; }
 [[ $c != unreadable && ${c%-*} == "${FPC:-${FP[snd-hda-codec-cs8409]%-*}}" ]] && ok "audio/resume-fix-livetest (live-loaded) cs8409 code == staged (.text/.modinfo; rodata ${c##*-} vs ${FP[snd-hda-codec-cs8409]##*-})" || bad "audio/resume-fix-livetest cs8409 differs ($c vs ${FP[snd-hda-codec-cs8409]})"
 else skip "audio/resume-fix-livetest ko"; fi
