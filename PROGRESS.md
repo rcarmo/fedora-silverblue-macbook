@@ -1,6 +1,6 @@
 # Current status
 
-Last updated **2026-12-05** (staged upgrade; post-boot checks pending). This describes the reference machine, not a support
+Last updated **2026-12-05** (booted 44.20261205.0 / 7.2.15; attended hardware checks pending). This describes the reference machine, not a support
 guarantee for other MacBooks. Start with the [project overview](README.md) or
 [installation guide](docs/CLEAN-INSTALL.md).
 
@@ -8,8 +8,8 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
 
 | Component | Reference state |
 |---|---|
-| OS / kernel | Booted: 44.20261031.0 / 7.2.13. **Staged:** 44.20261205.0 / **7.2.15** (kernel override; [hold](docs/KERNEL-HOLD.md)) |
-| Booted deployment | `c243e9f79b7b`; staged `82b8ac130bcc` (staged audit 0 failures) |
+| OS / kernel | **44.20261205.0 / 7.2.15** (kernel override; [hold](docs/KERNEL-HOLD.md)); previous 44.20261031.0 / 7.2.13 kept as rollback |
+| Booted deployment | `82b8ac130bcc` (staged and post-boot audits: 0 failures) |
 | Touch Bar packages | **0.1.20261110-1** |
 | Audio packages | **0.1.20261101-1**; build restricted to 7.2.x |
 | Configuration | [Rebuild kit](rebuild-kit/README.md); current working S3 hooks unchanged |
@@ -62,8 +62,14 @@ These raw logs are excluded from the public export; the guides reproduce the fin
   not L1. Fixed two L1 gaps it exposed: an absent tree no longer errors, and
   leaving Power Saver now clears L1 on the root ports. A rescan retry also
   re-applies L1 now.
-- **Pending:** reboot into the staged deployment, run the post-boot audit, and
-  do the attended speaker/Touch Bar/Wi-Fi/S3/USB-C checks.
+- Rebooted: post-boot audit **0 failures**. All four Apple modules loaded from the
+  7.2.15 builds and match the audited code. TuneD started the TB L1 service at
+  boot (no ordering deadlock); all 6 links and both root ports have L1.
+  Thunderbolt (14 functions), Wi-Fi and the LG UltraFine USB devices enumerated.
+  The LG hub's port-2 enumeration errors and the Bluetooth baud-rate/ALS probe
+  messages also appear in earlier boots.
+- **Pending (attended):** speakers at low PipeWire volume, Touch Bar keys/Fn/idle,
+  Wi-Fi 5 GHz, one deep S3, USB-C hotplug in Power Saver.
 
 ## Power Saver and thermals — 2026-12-04
 
@@ -79,8 +85,8 @@ These raw logs are excluded from the public export; the guides reproduce the fin
 
 ## Next checks
 
-1. Reboot into 44.20261205.0 / 7.2.15; `tools/audit.sh` (booted), speakers at low
-   PipeWire volume, Touch Bar, Wi-Fi 2.4/5 GHz, one attended S3.
+1. Attended on 44.20261205.0 / 7.2.15: speakers at low PipeWire volume, Touch Bar,
+   Wi-Fi 2.4/5 GHz, one deep S3.
 2. In Power Saver: right/left USB-C hotplug with Thunderbolt L1 enabled; watch
    for AER/PCIe errors.
 3. Port the audio package to 7.3 before leaving the kernel hold.
