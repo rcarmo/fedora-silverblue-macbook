@@ -201,6 +201,7 @@ fi
 chk "systemctl is-active macbook-fan-floor.service" "macbook-fan-floor.service running"
 chk "systemctl cat systemd-suspend.service | grep -q 'macbook-sleep-hook pre'" "suspend drop-in active"
 chk "[[ \$(cat /sys/module/apple_ibridge/parameters/skip_acpi_power) == 1 ]]" "live skip_acpi_power=1"
+chk "[[ \$(timedatectl show -p NTP --value) == yes ]]" "network time sync enabled (chronyd)"
 chk "[[ \$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager HandleLidSwitchExternalPower) == 's \"lock\"' ]]" "logind: closed lid on AC only locks (SMC wakes S3 on AC)"
 for f in /etc/systemd/sleep.conf.d/* /etc/systemd/system/systemd-suspend.service.d/* /etc/udev/rules.d/* /usr/local/sbin/* /etc/modprobe.d/* /etc/dracut.conf.d/*; do
   [[ -n ${M[$f]+x} ]] || echo "  info unmanaged: $f"
