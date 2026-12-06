@@ -120,8 +120,9 @@ devices. If it hangs or immediately wakes, review the logs before repeating.
 ## Optional preferences and later experiments
 
 Caps→Escape and disabling tap-to-click were personal settings, not driver
-requirements. Automatic idle suspend is enabled on the reference installation
-(15 minutes on AC and battery).
+requirements. Automatic idle suspend is 15 minutes on battery and off on AC (the
+kit's dconf default; set it in Settings if your user already chose a value), because
+the SMC wakes S3 on AC.
 
 Thunderbolt ASPM L1 is part of the installed **Power Saver** profile only, and was
 validated with S3 and USB-C hotplug on Fedora 45. Balanced and Performance keep

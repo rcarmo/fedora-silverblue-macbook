@@ -41,7 +41,8 @@ Fedora 44 on a 7.3 kernel is build-validated only. See the
 | `macbook-fan-floor` + service | Stepped SMC minimum-fan floor; never manual mode; warns if the SMC reports 0 RPM |
 | `macbook-touchbar-idle` + service + udev rule | Power Saver Touch Bar 60 s idle timeout that survives T1 re-enumeration |
 | `macbook-usbc-display-check` + `72-macbook-usbc-display.rules` | USB-C DisplayPort recovery: silent controller re-init ~10 s after resume, and Billboard-triggered re-init + replug notification |
-| `install-files.sh` | Install/label configuration, keep backups, enable USB-C and fan-floor services (TB ASPM stays TuneD-owned) |
+| logind `50-macbook-lid-ac.conf`, dconf `50-macbook-power`, `macbook-lid-unplug` + rule | On AC a closed lid only locks and GNOME does not idle-suspend (the SMC wakes S3 on AC); unplugging with the lid closed suspends |
+| `install-files.sh` | Install/label configuration, keep backups, enable USB-C and fan-floor services (TB ASPM stays TuneD-owned), `dconf update`, reload logind |
 
 Verify before installing:
 

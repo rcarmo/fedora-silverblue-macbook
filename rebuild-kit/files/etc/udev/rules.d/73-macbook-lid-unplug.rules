@@ -1,0 +1,3 @@
+# MacBookPro13,2: a closed lid only locks on AC. When the charger is removed, re-check
+# 20 s later and suspend if the lid is still closed (see macbook-lid-unplug).
+ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP1", ATTR{online}=="0", RUN+="/usr/bin/systemd-run --no-block --quiet --collect --unit=macbook-lid-unplug --on-active=20 --timer-property=RemainAfterElapse=no /usr/local/sbin/macbook-lid-unplug"

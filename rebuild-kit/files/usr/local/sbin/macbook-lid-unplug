@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+# MacBookPro13,2: on AC a closed lid only locks (/etc/systemd/logind.conf.d/50-macbook-lid-ac.conf)
+# because the SMC wakes deep S3 within seconds on AC. Run ~20 s after the charger is removed
+# (73-macbook-lid-unplug.rules): if the lid is still closed, on battery, not docked and not
+# already suspending, suspend as logind would have done at lid close.
+set -u
+export PATH=/usr/sbin:/usr/bin
+log() { logger -t macbook-lid-unplug -- "$*"; }
+grep -q closed /proc/acpi/button/lid/LID0/state 2>/dev/null || exit 0
+[[ $(cat /sys/class/power_supply/ADP1/online 2>/dev/null) == 0 ]] || exit 0
+[[ $(systemctl show systemd-suspend.service -p ActiveState --value) == inactive ]] || exit 0
+docked=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager Docked 2>/dev/null)
+[[ $docked == "b true" ]] && { log "charger removed with the lid closed, but docked: not suspending"; exit 0; }
+log "charger removed with the lid closed: suspending"
+systemctl suspend || log "suspend refused (inhibitor?)"

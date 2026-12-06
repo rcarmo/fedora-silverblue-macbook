@@ -471,6 +471,58 @@ class SleepHookTests(unittest.TestCase):
         self.assertLess(post.index('"$TB" post suspend'), post.index('macbook-tb-aspm enable'))
 
 
+class LidAcPolicyTests(unittest.TestCase):
+    """On AC the SMC wakes S3 within seconds: a closed lid only locks; unplugging suspends."""
+
+    def test_logind_locks_on_ac_and_keeps_battery_suspend(self):
+        conf = configparser.ConfigParser()
+        conf.read(KIT_FILES / 'etc/systemd/logind.conf.d/50-macbook-lid-ac.conf')
+        self.assertEqual(conf['Login']['HandleLidSwitchExternalPower'], 'lock')
+        self.assertNotIn('HandleLidSwitch', conf['Login'])   # battery: logind default (suspend)
+
+    def test_no_idle_suspend_on_ac_default(self):
+        db = (KIT_FILES / 'etc/dconf/db/local.d/50-macbook-power').read_text()
+        self.assertIn('[org/gnome/settings-daemon/plugins/power]', db)
+        self.assertIn("sleep-inactive-ac-type='nothing'", db)
+        self.assertNotIn('battery', db.split(']', 1)[1])
+        self.assertIn('dconf update', (ROOT / 'rebuild-kit/install-files.sh').read_text())
+
+    def test_unplug_rule_is_delayed_and_oneshot(self):
+        rule = (KIT_FILES / 'etc/udev/rules.d/73-macbook-lid-unplug.rules').read_text()
+        self.assertIn('KERNEL=="ADP1"', rule)
+        self.assertIn('ATTR{online}=="0"', rule)
+        self.assertIn('--on-active=20', rule)
+        self.assertIn('RemainAfterElapse=no', rule)
+        self.assertIn('/usr/local/sbin/macbook-lid-unplug', rule)
+
+    def run_unplug(self, lid, ac, docked='b false', suspend_state='inactive'):
+        script = (KIT_FILES / 'usr/local/sbin/macbook-lid-unplug').read_text()
+        script = script.replace('/proc/acpi/button/lid/LID0/state', '$FAKE/lid')
+        script = script.replace('/sys/class/power_supply/ADP1/online', '$FAKE/ac')
+        script = script.replace('export PATH=/usr/sbin:/usr/bin', 'export PATH=$FAKE/bin:$PATH')
+        with tempfile.TemporaryDirectory() as d:
+            fake = Path(d); (fake / 'bin').mkdir()
+            (fake / 'lid').write_text(f'state:      {lid}\n'); (fake / 'ac').write_text(f'{ac}\n')
+            stubs = {
+                'logger': 'shift 2; echo "LOG $*"',
+                'busctl': f'echo "{docked}"',
+                'systemctl': f'[[ $1 == show ]] && echo {suspend_state} || echo "CALL systemctl $*"',
+            }
+            for name, body in stubs.items():
+                (fake / 'bin' / name).write_text(f'#!/usr/bin/bash\n{body}\n'); (fake / 'bin' / name).chmod(0o755)
+            return subprocess.run(['/usr/bin/bash', '-c', script], env={**os.environ, 'FAKE': d},
+                                  capture_output=True, text=True, check=True).stdout
+
+    def test_unplug_suspends_only_when_closed_on_battery_undocked_and_idle(self):
+        self.assertIn('CALL systemctl suspend', self.run_unplug('closed', 0))
+        self.assertNotIn('CALL', self.run_unplug('open', 0))
+        self.assertNotIn('CALL', self.run_unplug('closed', 1))
+        self.assertNotIn('CALL', self.run_unplug('closed', 0, suspend_state='active'))
+        out = self.run_unplug('closed', 0, docked='b true')
+        self.assertNotIn('CALL', out)
+        self.assertIn('docked', out)
+
+
 class TunedProfileTests(unittest.TestCase):
     def test_ppd_and_powersave_profile_parse_cleanly(self):
         ppd = configparser.ConfigParser()

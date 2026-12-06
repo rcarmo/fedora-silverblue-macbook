@@ -23,8 +23,9 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
 
 ## External display after sleep — 2026-12-06
 
-DP alt-mode loss after resume fixed (validated); closed-lid wake loop instrumented,
-still open. [Details](docs/SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026).
+DP alt-mode loss after resume fixed (validated). Closed-lid wake loop traced to the SMC
+waking S3 on AC (lid, keyboard, Wi-Fi, battery ruled out); avoided by locking instead of
+suspending on AC. [Details](docs/SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026).
 
 ## Pending update — 2026-12-05
 

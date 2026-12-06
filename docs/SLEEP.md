@@ -2,8 +2,9 @@
 
 [Documentation index](README.md) · [Safety rules](KNOWN-ISSUES.md)
 
-**Deep S3 can work on the reference MacBookPro13,2, but unattended lid-close
-sleep is not reliable.** Successful tests restored Wi-Fi, NVMe,
+**Deep S3 works on the reference MacBookPro13,2 on battery. On AC a closed lid
+only locks**, because the SMC wakes S3 within seconds on AC
+([details](#usb-c-display-and-the-closed-lid-wake-loop-dec-2026)). Successful tests restored Wi-Fi, NVMe,
 Thunderbolt/USB-C, Touch Bar and speakers with the included hooks and drivers.
 Last attended check: **2026-12-05 on Fedora 45 /
 kernel 7.3.6**, on battery in Power Saver. Thunderbolt returned on the first
@@ -18,14 +19,16 @@ and external video absent; USB 2.0 and charging may still work
 
 ## Everyday behavior
 
-- Prefer an attended suspend with the lid open while investigating the wake loop.
+- **On AC**, closing the lid locks the screen without suspending, and GNOME does not
+  idle-suspend. **On battery**, closing the lid suspends; unplugging with the lid
+  closed suspends after about 20 s.
 - If the lid is **open at entry**, the hook temporarily disables lid wake to
   prevent an immediate wake. Use keyboard/trackpad or the power button to resume.
 - Leave USB-C data devices disconnected for the validated test configuration;
   chargers are fine. Docks and general external-device suspend behavior remain
   unvalidated.
-- Closed-lid early wakes can lead to hours of repeated suspend/resume. Shut
-  down before transport instead of relying on unattended lid-close sleep.
+- Rare early wakes on battery are re-suspended by logind. Shutting down is still
+  the safest choice before transport.
 - A lit Touch Bar alone is not evidence that the host is awake.
 
 ## Run an attended check
@@ -84,16 +87,17 @@ critical-battery power-off policy. See [kit contents](../rebuild-kit/README.md).
   (~1.2%/h on that worn battery), **assuming** unplugging at lid close. The estimate
   is conditional; an earlier short sample was too coarse to use as a standby figure.
 - Lid-open instant wakes were traced to the shared lid/EC GPE 0x6F and fixed by
-  masking LID0 only for lid-open entry. Closed-lid early wakes are not fully resolved.
+  masking LID0 only for lid-open entry. Closed-lid wakes on AC are avoided, not fixed (below).
 
 ### USB-C display and the closed-lid wake loop (Dec 2026)
 
-- **Wake loop (open):** on Dec 5–6 a closed lid caused about 1,000 suspends that each
-  woke within seconds, leaving USB-C and external video dead until a reboot. The
-  trigger is unknown and has not recurred. Each sleep now logs its length, lid/AC state
-  and ACPI GPE deltas (`journalctl -t macbook-sleep -g evidence`), with a warning after
-  3 short closed-lid sleeps. As a precaution, keyboard/trackpad wake is off while the
-  lid is closed. Shut down before transport until this is resolved.
+- **Wake loop on AC (avoided):** on Fedora 45 / kernel 7.3, every closed-lid sleep on
+  AC woke after about 4 s (189/189; battery 2/11). The loop caused ~1,000 suspends and
+  left USB-C dead. Tests on 2026-12-06 ruled out lid, keyboard/trackpad, Wi-Fi and
+  battery/charger events: it wakes with each of them disarmed, so the SMC wakes
+  the machine itself. Fix: on AC a closed lid only locks (`50-macbook-lid-ac.conf`), with
+  no idle suspend on AC; `macbook-lid-unplug` suspends if unplugged with the lid closed.
+  Each sleep still logs evidence (`journalctl -t macbook-sleep -g evidence`).
 - **No picture after resume (fixed):** on Fedora 45 the display often fell back to a USB
   Billboard device because DisplayPort alt mode was not entered. The controllers are
   now re-initialised about 10 s after each resume when nothing is attached. If a

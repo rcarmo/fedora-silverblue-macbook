@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # Read-only consistency audit of the current driver set + sleep files. Run as root (initramfs, /var/lib).
-# pkexec /usr/bin/bash /var/home/me/macbook-fedora-audit/tools/audit.sh
+# pkexec /usr/bin/bash "$PWD/tools/audit.sh"   (from the repository root)
 set -u
 export PATH=/usr/sbin:/usr/bin LC_ALL=C
 A=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
@@ -201,6 +201,7 @@ fi
 chk "systemctl is-active macbook-fan-floor.service" "macbook-fan-floor.service running"
 chk "systemctl cat systemd-suspend.service | grep -q 'macbook-sleep-hook pre'" "suspend drop-in active"
 chk "[[ \$(cat /sys/module/apple_ibridge/parameters/skip_acpi_power) == 1 ]]" "live skip_acpi_power=1"
+chk "[[ \$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager HandleLidSwitchExternalPower) == 's \"lock\"' ]]" "logind: closed lid on AC only locks (SMC wakes S3 on AC)"
 for f in /etc/systemd/sleep.conf.d/* /etc/systemd/system/systemd-suspend.service.d/* /etc/udev/rules.d/* /usr/local/sbin/* /etc/modprobe.d/* /etc/dracut.conf.d/*; do
   [[ -n ${M[$f]+x} ]] || echo "  info unmanaged: $f"
 done

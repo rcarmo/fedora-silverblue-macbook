@@ -1,0 +1,4 @@
+# MacBookPro13,2: no idle suspend on AC (the SMC wakes S3 within seconds on AC).
+# Default only; a value set in the user's own dconf database takes precedence.
+[org/gnome/settings-daemon/plugins/power]
+sleep-inactive-ac-type='nothing'

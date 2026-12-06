@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Check maintained Markdown links in the workspace or a public export.
+"""Check maintained Markdown links in this repository (or another checkout via MACBOOK_DOCS_ROOT).
 
-MACBOOK_DOCS_ROOT=/path/to/export python3 -m unittest discover -s tools/tests -v
+MACBOOK_DOCS_ROOT=/path/to/checkout python3 -m unittest discover -s tools/tests -v
 Historical source mirrors/archive contents are not treated as maintained guides.
 """
 import os

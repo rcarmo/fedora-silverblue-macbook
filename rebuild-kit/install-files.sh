@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # Install every /etc and /usr/local file of the current MacBookPro13,2 setup (idempotent).
-#   pkexec /usr/bin/bash /var/home/me/macbook-fedora-audit/rebuild-kit/install-files.sh
+#   pkexec /usr/bin/bash "$PWD/rebuild-kit/install-files.sh"   (from the repository root)
 # Does NOT touch rpm-ostree, kernel arguments or GNOME settings - see README.md steps 2-6.
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin
@@ -23,11 +23,11 @@ find . -type f | sort | while read -r f; do
 done
 if grep -q '^macaddr=00:90:4c:0d:f4:3e$' "$NV"; then   # published placeholder
   if [[ -n $OLDMAC && $OLDMAC != 00:90:4c:0d:f4:3e ]]; then
-    mac=$OLDMAC                                              # reinstall: keep this machine's MAC
+    mac=$OLDMAC; how=kept                                    # reinstall: keep this machine's MAC
   else
-    mac=$(od -An -N5 -tx1 /dev/urandom | tr -s ' ' ':' | sed 's/^:/02:/')   # new install: random local MAC
+    mac=$(od -An -N5 -tx1 /dev/urandom | tr -s ' ' ':' | sed 's/^:/02:/'); how="set (new random)"   # new install
   fi
-  sed -i "s/^macaddr=.*/macaddr=$mac/" "$NV"; echo "Wi-Fi NVRAM macaddr set to $mac"
+  sed -i "s/^macaddr=.*/macaddr=$mac/" "$NV"; echo "Wi-Fi NVRAM macaddr $how: $mac"
 fi
 restorecon -RF /etc/firmware/macbook-wifi /etc/tuned/profiles/macbook-powersave $(cat "$R/installed.txt")
 # SELinux type for the optional per-kernel SOCW fallback directory (akmod copy is used first)
@@ -38,5 +38,7 @@ systemctl enable macbook-usbc-runtime.service macbook-fan-floor.service
 systemctl disable macbook-tb-aspm.service 2>/dev/null || true
 systemctl stop macbook-tb-aspm.service macbook-touchbar-idle.service 2>/dev/null || true   # TuneD must record "stopped" as baseline
 udevadm control --reload
+dconf update   # 50-macbook-power: no idle suspend on AC
+systemctl reload systemd-logind   # 50-macbook-lid-ac.conf (reload, never restart logind)
 echo "Installed $(wc -l < "$R/installed.txt") files; receipt + backups: $R"
 echo "Next: README.md steps (rpm-ostree packages, kargs, initramfs, reboot), then tools/audit.sh"

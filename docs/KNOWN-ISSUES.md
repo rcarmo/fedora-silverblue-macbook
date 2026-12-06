@@ -26,9 +26,9 @@ See the [sleep guide](SLEEP.md) for normal behavior and testing.
 
 - Suspending with the **lid open** disables lid wake for that sleep. Wake with
   keyboard/trackpad or the power button, not lid movement.
-- With the **lid closed**, early wakes can trigger a logind re-suspend loop
-  that lasts for hours. **Shut down before putting the machine in a bag** if
-  sustained sleep is not verified. See [the sleep guide](SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026).
+- **On AC the SMC wakes S3 after about 4 s**, whatever the OS wake settings. A closed
+  lid on AC therefore only locks; on battery it suspends. Shutting down is still the
+  safest choice before transport. See [the sleep guide](SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026).
 - A lit Touch Bar does not prove the host is awake: the T1 is a separate computer.
 - Overnight standby was estimated at ~0.45 W, conditional on unplug timing.
   This supersedes an earlier coarse 35-minute drain estimate; it is not a guarantee.

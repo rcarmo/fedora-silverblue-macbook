@@ -67,3 +67,10 @@ Ported the CS8409 Apple driver to Linux 7.3: the package now ships 7.2 and 7.3
 HDA trees. Built fc45 driver RPMs, reviewed GNOME 51 and TuneD 2.29, ran the tests
 on Python 3.15, and added a check-first rebase script.
 [Readiness](FEDORA-45.md).
+
+## 2026-12-06 — Fedora 45, USB-C display and the AC wake loop
+
+Rebased to Fedora 45 (kernel 7.3.6); hardware acceptance passed. USB-C display loss
+after resume is now fixed. The closed-lid wake loop was traced to the SMC waking S3 on AC,
+so a closed lid on AC now only locks. The project is now a single public repository.
+[Sleep guide](SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026).

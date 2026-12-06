@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # ONE attended S3 test with automatic RTC wake (current setup). Results -> sleep/tests/test-<time>/
-#   pkexec /usr/bin/bash /var/home/me/macbook-fedora-audit/tools/run-s3-test.sh 120
+#   pkexec /usr/bin/bash "$PWD/tools/run-s3-test.sh" 120   (from the repository root)
 # Before: work saved, charger in (or battery >= 30%), NOTHING else in the USB-C ports, lid OPEN.
 # Don't touch the machine for the first ~10 s after it goes dark.
 set -uo pipefail
