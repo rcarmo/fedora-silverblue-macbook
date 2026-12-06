@@ -26,9 +26,9 @@ See the [sleep guide](SLEEP.md) for normal behavior and testing.
 
 - Suspending with the **lid open** disables lid wake for that sleep. Wake with
   keyboard/trackpad or the power button, not lid movement.
-- An occasional early wake with the **lid closed** remains possible. One
-  overnight case recovered through logind re-suspending. **Check that the machine
-  stays asleep before putting it in a bag**, or shut it down.
+- With the **lid closed**, early wakes can trigger a logind re-suspend loop
+  that lasts for hours. **Shut down before putting the machine in a bag** if
+  sustained sleep is not verified. See [the Dec 5–6 incident](SLEEP.md#dec-56-2026-closed-lid-wake-loop-and-display-loss).
 - A lit Touch Bar does not prove the host is awake: the T1 is a separate computer.
 - Overnight standby was estimated at ~0.45 W, conditional on unplug timing.
   This supersedes an earlier coarse 35-minute drain estimate; it is not a guarantee.
@@ -91,8 +91,17 @@ See the [sleep guide](SLEEP.md) for normal behavior and testing.
 
 After a deep sleep of **a few seconds to a few minutes**, the two Thunderbolt
 trees often do not come back. The rescan helper logs `tree NOT back after 6
-attempts` and the root links sit at 2.5 GT/s with no devices. USB-C stays absent
-until the next sleep of a few minutes, or a reboot. The journal shows this
+attempts`; in some cases the root links report 2.5 GT/s with no devices.
+External video and the Alpine Ridge USB controllers can be absent even while
+USB 2.0 and charging work. A longer sleep has recovered the tree in some cases;
+a reboot restored it in the [Dec 5–6 incident](SLEEP.md#dec-56-2026-closed-lid-wake-loop-and-display-loss).
+A separate, frequent fault on Fedora 45: the trees return but **DisplayPort alt
+mode is not entered** (the display shows a USB Billboard device and no picture).
+The kit now re-initialises the controllers about 10 s after each resume when nothing
+is attached, and recovers automatically when a Billboard device appears: it asks for
+one replug, or for a one-minute lid-closed sleep if a tree is dead
+([details](SLEEP.md#changes-after-the-incident-2026-12-06)).
+The journal shows this
 repeatedly from late November, before Thunderbolt L1 existed. Before L1, the
 journal shows 49/66 failures for sleeps under one minute, 0/29 for 1–60 minutes
 and 3/60 for over an hour. Burst cycles of short sleeps (an early wake followed by

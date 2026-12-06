@@ -1,0 +1,3 @@
+# MacBookPro13,2: a USB Billboard device (class 0x11) means a USB-C display/dock did not get
+# DisplayPort alternate mode. Check and recover outside udev (transient unit; one at a time).
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}=="11", RUN+="/usr/bin/systemd-run --no-block --quiet --unit=macbook-usbc-display-check /usr/local/sbin/macbook-usbc-display-check"

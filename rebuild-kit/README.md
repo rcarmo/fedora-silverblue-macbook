@@ -40,6 +40,7 @@ Fedora 44 on a 7.3 kernel is build-validated only. See the
 | `macbook-tb-aspm` + service | ASPM L1 on the six internal Alpine Ridge links; static unit started only by the Power Saver profile (+ post-resume while active) |
 | `macbook-fan-floor` + service | Stepped SMC minimum-fan floor; never manual mode; warns if the SMC reports 0 RPM |
 | `macbook-touchbar-idle` + service + udev rule | Power Saver Touch Bar 60 s idle timeout that survives T1 re-enumeration |
+| `macbook-usbc-display-check` + `72-macbook-usbc-display.rules` | USB-C DisplayPort recovery: silent controller re-init ~10 s after resume, and Billboard-triggered re-init + replug notification |
 | `install-files.sh` | Install/label configuration, keep backups, enable USB-C and fan-floor services (TB ASPM stays TuneD-owned) |
 
 Verify before installing:

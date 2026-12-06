@@ -361,7 +361,108 @@ class TouchbarIdleTests(unittest.TestCase):
         self.assertIn('macbook-touchbar-idle sync', rule)
 
 
+class UsbcDisplayCheckTests(unittest.TestCase):
+    HELPER = KIT_FILES / 'usr/local/sbin/macbook-usbc-display-check'
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        r = Path(self.temp.name)
+        self.root, self.run = r / 'root', r / 'run'
+        (self.root / 'sys/class/dmi/id').mkdir(parents=True)
+        (self.root / 'sys/class/dmi/id/product_name').write_text('MacBookPro13,2\n')
+        (self.root / 'sys/class/drm/card1-DP-1').mkdir(parents=True)
+        (self.root / 'sys/class/drm/card1-DP-1/status').write_text('disconnected\n')
+        (self.root / 'sys/bus/pci').mkdir(parents=True)
+        (self.root / 'sys/bus/pci/rescan').write_text('')
+        (self.root / 'sys/block').mkdir(parents=True)
+        self.xhci = self.root / 'sys/bus/pci/drivers/xhci_hcd'; self.xhci.mkdir(parents=True)
+        self.tbdrv = self.root / 'sys/bus/pci/drivers/thunderbolt'; self.tbdrv.mkdir(parents=True)
+        self.ups = []
+        for i, (rp, up) in enumerate((('0000:00:1c.4', '0000:03:00.0'), ('0000:00:1d.0', '0000:79:00.0'))):
+            nhi = self.root / f'sys/devices/pci0000:00/{rp}/{up}/0000:0{4+i}:00.0/0000:0{5+i}:00.0'
+            nhi.mkdir(parents=True)
+            (nhi.parent.parent / 'remove').write_text('')
+            (self.tbdrv / nhi.name).symlink_to(nhi)
+            self.ups.append(nhi.parent.parent)
+        self.bin = r / 'bin'; self.bin.mkdir()
+        self.notes = r / 'notes'
+        stubs = {'logger': 'exit 0', 'loginctl': 'echo "2 1000 me seat0 3352 user tty2 no -"',
+                 'runuser': f'echo "$@" >> {self.notes}', 'id': 'echo me'}
+        for name, body in stubs.items():
+            (self.bin / name).write_text(f'#!/bin/sh\n{body}\n'); (self.bin / name).chmod(0o755)
+
+    def set_xhci(self, n):
+        for f in self.xhci.iterdir(): f.unlink()
+        for i in range(n): (self.xhci / f'0000:0{i}:00.0').write_text('')
+
+    def run_helper(self, *args):
+        env = dict(os.environ, MACBOOK_SYSFS_ROOT=str(self.root), MACBOOK_RUN_DIR=str(self.run),
+                   MACBOOK_SETTLE='0', PATH=f'{self.bin}:/usr/bin:/bin')
+        subprocess.run(['/usr/bin/bash', str(self.HELPER), *args], env=env, check=True, capture_output=True, timeout=30)
+        return self.notes.read_text() if self.notes.exists() else ''
+
+    def test_connected_display_is_left_alone(self):
+        (self.root / 'sys/class/drm/card1-DP-1/status').write_text('connected\n')
+        self.set_xhci(3)
+        self.assertEqual(self.run_helper(), '')
+        self.assertEqual([(u / 'remove').read_text() for u in self.ups], ['', ''])
+
+    def test_dead_tree_asks_for_a_one_minute_sleep_without_touching_pci(self):
+        self.set_xhci(1)
+        self.assertIn('Close the lid for about a minute', self.run_helper())
+        self.assertEqual([(u / 'remove').read_text() for u in self.ups], ['', ''])
+
+    def test_live_trees_are_reinitialised_once_then_replug_only(self):
+        self.set_xhci(3)
+        self.assertIn('Unplug the display and plug it in again', self.run_helper())
+        self.assertEqual([(u / 'remove').read_text().strip() for u in self.ups], ['1', '1'])
+        self.assertEqual((self.root / 'sys/bus/pci/rescan').read_text().strip(), '1')
+        for u in self.ups: (u / 'remove').write_text('')
+        self.notes.unlink()
+        self.assertIn('Unplug the display', self.run_helper())     # within 60 s: no second re-init
+        self.assertEqual([(u / 'remove').read_text() for u in self.ups], ['', ''])
+
+    def test_resume_mode_reinitialises_silently_only_when_idle(self):
+        self.set_xhci(3)
+        self.assertEqual(self.run_helper('resume'), '')                 # no notification
+        self.assertEqual([(u / 'remove').read_text().strip() for u in self.ups], ['1', '1'])
+        for u in self.ups: (u / 'remove').write_text('')
+        self.set_xhci(1)                                                # dead tree: nothing to do
+        self.run_helper('resume')
+        self.assertEqual([(u / 'remove').read_text() for u in self.ups], ['', ''])
+        self.set_xhci(3)                                                # display already connected
+        (self.root / 'sys/class/drm/card1-DP-1/status').write_text('connected\n')
+        self.run_helper('resume')
+        self.assertEqual([(u / 'remove').read_text() for u in self.ups], ['', ''])
+
+    def test_sleep_hook_schedules_resume_reinit(self):
+        hook = (KIT_FILES / 'usr/local/sbin/macbook-sleep-hook').read_text()
+        post = hook[hook.index('\npost)'):]
+        self.assertIn('--on-active=10', post)
+        self.assertIn('macbook-usbc-display-check resume', post)
+        pre = hook[hook.index('\npre)'):hook.index('\npost)')]
+        self.assertLess(pre.index('XHCI_BEFORE='), pre.index('"$TB" pre suspend'))
+
+    def test_udev_rule_matches_billboard_class(self):
+        rule = (KIT_FILES / 'etc/udev/rules.d/72-macbook-usbc-display.rules').read_text()
+        self.assertIn('ATTR{bDeviceClass}=="11"', rule)
+        self.assertIn('systemd-run --no-block', rule)
+        self.assertIn('macbook-usbc-display-check', rule)
+
+
 class SleepHookTests(unittest.TestCase):
+    def test_lid_closed_spit_wake_is_disabled_and_restored_with_evidence(self):
+        hook = (KIT_FILES / 'usr/local/sbin/macbook-sleep-hook').read_text()
+        pre = hook[hook.index('\npre)'):hook.index('\npost)')]
+        post = hook[hook.index('\npost)'):]
+        self.assertIn('grep -q closed /proc/acpi/button/lid/LID0/state', pre)
+        self.assertIn('echo SPIT > /proc/acpi/wakeup', pre)
+        self.assertIn('evidence > "$STATE/evidence-pre"', pre)
+        self.assertLess(post.index('evidence > "$STATE/evidence-post"'), post.index('socw 1 post'))
+        self.assertIn('SPIT wake restored', post)
+        self.assertIn('report_sleep', post)
+
     def test_l1_cleared_before_thunderbolt_removal_and_reapplied_after(self):
         hook = (KIT_FILES / 'usr/local/sbin/macbook-sleep-hook').read_text()
         pre = hook[hook.index('\npre)'):hook.index('\npost)')]

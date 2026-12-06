@@ -12,12 +12,18 @@
 #       [1e] lid OPEN at suspend: disable LID0 S3 wake (its GPE 0x6F/GPD2 line, shared with
 #       EC/ADP1/BLTH, asserts right after S3 entry -> 3 s "instant wake"); lid-closed suspends unchanged.
 #       Power Saver: clear internal TB ASPM L1 (incl. root ports) before the TB removal.
+#       [1f] lid CLOSED at suspend: disable SPIT (keyboard/trackpad) S3 wake for that sleep;
+#       the lid (LID0) and power button still wake it. Record sleep evidence (time, lid,
+#       AC, Thunderbolt xHCI count, ACPI GPE counters) for post.
 # post: [1c] FIRST: ASOC.SOCW(1) (T1 keeps the Touch Bar dark after S3 without it);
 #       Thunderbolt rescan (+ re-apply internal TB ASPM L1 if macbook-tb-aspm.service is active);
 #       rebind Wi-Fi (NVRAM via firmware_class.path karg);
 #       [1b] restore XHC1 wake to what it was;
 #       [1c] re-send Touch Bar mode (driver cache is stale after reset-resume):
 #       idle_timeout -2 then back to its saved value.
+#       [1f] restore SPIT wake; log sleep length, lid/AC and non-zero GPE deltas; warn on
+#       a closed-lid wake loop (consecutive sleeps < 20 s with the lid closed).
+#       Schedule macbook-usbc-display-check resume ~10 s later (USB-C DP alt mode).
 # SOCW is skipped (logged) if the module is missing/unloadable; never blocks sleep.
 # Journal tag: macbook-sleep. Every path except the NVMe guard exits 0.
 set -u
@@ -37,6 +43,38 @@ socw() {  # $1 = 0|1
   fi
   if echo "$1" > "$SOCW_P/socw" 2>/dev/null; then log "$2: SOCW($1) ok (ok=$(cat $SOCW_P/calls_ok) failed=$(cat $SOCW_P/calls_failed))"
   else log "$2: WARNING SOCW($1) failed"; fi
+}
+# One "key value" per line: time, lid, ac, Thunderbolt-side xHCI count, non-zero ACPI GPE counters.
+evidence() {
+  local g n _
+  echo "time $(date +%s)"
+  echo "lid $(awk '{print $2}' /proc/acpi/button/lid/LID0/state 2>/dev/null)"
+  echo "ac $(cat /sys/class/power_supply/ADP1/online 2>/dev/null)"
+  echo "xhci ${XHCI_BEFORE:-$(ls /sys/bus/pci/drivers/xhci_hcd 2>/dev/null | grep -c 0000)}"
+  for g in /sys/firmware/acpi/interrupts/gpe[0-9A-F][0-9A-F] /sys/firmware/acpi/interrupts/ff_*; do
+    read -r n _ < "$g" 2>/dev/null || continue
+    [[ $n =~ ^[0-9]+$ && $n != 0 ]] && echo "${g##*/} $n"
+  done
+}
+# Log sleep length, lid/AC, xHCI count and GPE deltas (gpe07/gpe17 are the constant EC/SPI
+# event streams and only summarised). Warn after 3 consecutive closed-lid sleeps < 20 s.
+report_sleep() {
+  [[ -f $STATE/evidence-pre && -f $STATE/evidence-post ]] || return 0
+  local line secs lid count
+  line=$(awk 'FNR==NR {pre[$1]=$2; next} {post[$1]=$2}
+    END {
+      d = post["time"] - pre["time"]
+      g = ""
+      for (k in post) if (k ~ /^(gpe|ff_)/ && k != "gpe07" && k != "gpe17" && post[k] != pre[k]) g = g " " k "+" (post[k] - pre[k])
+      printf "%d %s slept~%ds lid=%s->%s ac=%s->%s xhci_before=%s gpe:%s (gpe07+%d gpe17+%d)\n", d, pre["lid"], d, pre["lid"], post["lid"], pre["ac"], post["ac"], pre["xhci"], (g == "" ? " none" : g), post["gpe07"] - pre["gpe07"], post["gpe17"] - pre["gpe17"]
+    }' "$STATE/evidence-pre" "$STATE/evidence-post")
+  read -r secs lid line <<< "$line"
+  log "post: evidence: $line"
+  count=$(cat "$STATE/short-closed" 2>/dev/null || echo 0)
+  if [[ $lid == closed && $secs =~ ^[0-9]+$ && $secs -lt 20 ]]; then count=$((count + 1)); else count=0; fi
+  echo "$count" > "$STATE/short-closed"
+  (( count >= 3 )) && log "post: WARNING closed-lid wake loop: $count consecutive sleeps < 20 s (see evidence lines)"
+  rm -f "$STATE/evidence-pre" "$STATE/evidence-post"
 }
 touchbar_refresh() {
   local f v n=0
@@ -81,6 +119,7 @@ pre)
     if /usr/local/sbin/macbook-tb-aspm disable >/dev/null 2>&1; then log "pre: cleared Thunderbolt ASPM L1 for sleep"
     else log "pre: WARNING could not clear Thunderbolt ASPM L1"; fi
   fi
+  XHCI_BEFORE=$(ls /sys/bus/pci/drivers/xhci_hcd 2>/dev/null | grep -c 0000)   # before the TB removal
   "$TB" pre suspend
   rm -f "$STATE/xhc1-wake"
   if [[ $(cat "$XHC1/vendor" 2>/dev/null)/$(cat "$XHC1/class" 2>/dev/null) == 0x8086/0x0c0330 && -w $XHC1/power/wakeup ]]; then
@@ -94,11 +133,19 @@ pre)
     grep -q '^LID0.*\*disabled' /proc/acpi/wakeup && echo enabled > "$STATE/lid0-wake"
     log "pre: lid open - LID0 wake now $(awk '$1=="LID0"{print $3}' /proc/acpi/wakeup) (wake with keyboard/power button)"
   fi
+  rm -f "$STATE/spit-wake"
+  if grep -q closed /proc/acpi/button/lid/LID0/state 2>/dev/null && grep -q '^SPIT.*\*enabled' /proc/acpi/wakeup; then
+    echo SPIT > /proc/acpi/wakeup   # toggles enabled -> disabled
+    grep -q '^SPIT.*\*disabled' /proc/acpi/wakeup && echo enabled > "$STATE/spit-wake"
+    log "pre: lid closed - SPIT (keyboard/trackpad) wake now $(awk '$1=="SPIT"{print $3}' /proc/acpi/wakeup)"
+  fi
   log "pre: acpi wake enabled: $(awk '$3 ~ /enabled/ {printf "%s(%s) ", $1, $2}' /proc/acpi/wakeup)"
+  evidence > "$STATE/evidence-pre"
   grep -q '\[deep\]' /sys/power/mem_sleep && socw 0 pre
   log "pre: done"
   ;;
 post)
+  evidence > "$STATE/evidence-post"
   socw 1 post
   "$TB" post suspend
   if systemctl -q is-active macbook-tb-aspm.service 2>/dev/null && [[ -x /usr/local/sbin/macbook-tb-aspm ]]; then
@@ -122,7 +169,17 @@ post)
     rm -f "$STATE/lid0-wake"
     log "post: LID0 wake restored: $(awk '$1=="LID0"{print $3}' /proc/acpi/wakeup)"
   fi
+  if [[ -f $STATE/spit-wake ]]; then
+    grep -q '^SPIT.*\*disabled' /proc/acpi/wakeup && echo SPIT > /proc/acpi/wakeup
+    rm -f "$STATE/spit-wake"
+    log "post: SPIT wake restored: $(awk '$1=="SPIT"{print $3}' /proc/acpi/wakeup)"
+  fi
   log "post: XHC1 wake $(cat "$XHC1/power/wakeup" 2>/dev/null); pm_wakeup_irq=$(cat /sys/power/pm_wakeup_irq 2>/dev/null)"
+  report_sleep
+  # DP alt mode is often unusable after the post-resume rescan on F45 until the controllers
+  # are re-initialised once more; do that ~10 s later if nothing is attached (silent).
+  systemd-run --no-block --quiet --on-active=10 --unit="macbook-usbc-reinit-$(date +%s)" \
+    /usr/local/sbin/macbook-usbc-display-check resume 2>/dev/null || log "post: WARNING could not schedule USB-C re-init"
   touchbar_refresh
   log "post: done"
   ;;

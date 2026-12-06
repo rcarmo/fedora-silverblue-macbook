@@ -21,6 +21,17 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
   speakers, microphone, Touch Bar, deep S3 (battery, Power Saver) and USB-C
   hotplug on both sides with L1 on.
 
+## External display after sleep — 2026-12-06
+
+- Cause 1, **closed-lid wake loop** (Dec 5–6): 1,053 short suspends with dead Thunderbolt
+  trees. Not reproduced on 2026-12-06; per-sleep evidence logging, a loop warning and a
+  SPIT (keyboard/trackpad) wake precaution for lid-closed sleeps added.
+- Cause 2, **DP alt mode not entered after resume** (frequent on F45; Billboard device):
+  prevented by a silent re-init ~10 s after resume and recovered automatically on Billboard.
+  Validated: automatic recovery once, and the first plug worked in 2 of 2 cycles.
+- Cause 3, **dead trees after very short sleeps**: a ~1 minute sleep revives them.
+- [Details](docs/SLEEP.md#changes-after-the-incident-2026-12-06).
+
 ## Pending update — 2026-12-05
 
 The only available update was Microsoft Edge 157 → 158. Edge had been layered

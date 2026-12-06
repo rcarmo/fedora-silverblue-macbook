@@ -1,0 +1,98 @@
+#!/usr/bin/bash
+# MacBookPro13,2: a USB Billboard device (class 0x11) appeared, i.e. a USB-C display or dock
+# did not get DisplayPort alternate mode. Started by udev via systemd-run; never blocks.
+#  - A DP output is connected anyway      -> nothing to do.
+#  - Both Alpine Ridge trees are present  -> re-initialise them (remove the Thunderbolt upstream
+#    ports, rescan: the same as every suspend/resume) and ask the user to replug the cable.
+#    Verified 2026-12-06: after a resume that left DP alt mode unusable, this + one replug
+#    brought the LG UltraFine up. Not repeated within 60 s, and a side with mounted storage
+#    behind it is left alone.
+#  - A tree is missing (short sleep)      -> only a sleep of about a minute or more powers the
+#    controllers back on; ask the user to close the lid for a minute, then replug.
+# "resume" mode (scheduled ~10 s after every resume by macbook-sleep-hook): silently
+#  re-initialise both trees once if they are back, no DP output is connected and no USB
+#  device is attached below the Thunderbolt-side xHCIs; otherwise do nothing.
+# Journal tag: macbook-usbc-display.
+set -u
+TAG=macbook-usbc-display
+R=${MACBOOK_SYSFS_ROOT:-}          # test hook only
+RUN=${MACBOOK_RUN_DIR:-/run/macbook-usbc-display}
+WANT=3                             # chipset xHCI + one per Alpine Ridge controller
+log() { logger -t "$TAG" -- "$*"; }
+[[ $(cat "$R/sys/class/dmi/id/product_name" 2>/dev/null) == MacBookPro13,2 ]] || exit 0
+MODE=${1:-billboard}
+mkdir -p "$RUN"
+[[ $MODE == resume ]] || sleep "${MACBOOK_SETTLE:-5}"   # alt mode can still complete after the billboard shows up
+
+connected() { grep -qx connected "$R"/sys/class/drm/card*-DP-*/status 2>/dev/null; }
+xhci() { ls "$R/sys/bus/pci/drivers/xhci_hcd" 2>/dev/null | grep -c '^0000'; }
+notify() {  # summary body -> every graphical seat0 session
+  local uid user
+  for uid in $(loginctl list-sessions --no-legend 2>/dev/null | awk '$4=="seat0" {print $2}' | sort -u); do
+    user=$(id -nu "$uid" 2>/dev/null) || continue
+    runuser -u "$user" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+      notify-send -a "USB-C" -i video-display "$1" "$2" 2>/dev/null || true
+  done
+}
+mounted_below() {  # 0 if a mounted block device sits below PCI device $1
+  local up=$1 b dev
+  for b in "$R"/sys/block/*; do
+    [[ $(readlink -f "$b") == "$(readlink -f "$up")"/* ]] || continue
+    dev=/dev/${b##*/}
+    grep -q "^$dev" /proc/mounts && return 0
+  done
+  return 1
+}
+
+reinit() {  # remove both Thunderbolt upstream ports (unless storage is mounted behind one), rescan
+  local nhi up removed=0
+  for nhi in "$R"/sys/bus/pci/drivers/thunderbolt/0000:*; do
+    [[ -e $nhi ]] || continue
+    up=$(dirname "$(dirname "$(readlink -f "$nhi")")")   # NHI -> downstream port -> upstream port
+    [[ -e $up/remove ]] || continue
+    if mounted_below "$up"; then log "skipping ${up##*/}: mounted storage behind it"; continue; fi
+    echo 1 > "$up/remove" && removed=$((removed + 1)) && log "removed ${up##*/}"
+  done
+  sleep 2
+  echo 1 > "$R/sys/bus/pci/rescan"
+  sleep 3
+  date +%s > "$RUN/last-reinit"
+  REMOVED=$removed
+}
+tb_usb_devices() {  # USB devices (not root hubs) below the Thunderbolt-side xHCIs
+  local d xh n=0
+  for xh in "$R"/sys/bus/pci/drivers/xhci_hcd/0000:*; do
+    [[ $(readlink -f "$xh") == */0000:00:14.0 ]] && continue      # chipset xHCI (iBridge, USB 2.0 lines)
+    for d in "$(readlink -f "$xh")"/usb*/*-*; do [[ -e $d/idVendor ]] && n=$((n + 1)); done
+  done
+  echo "$n"
+}
+
+if [[ $MODE == resume ]]; then
+  n=$(xhci); attached=$(tb_usb_devices)
+  if connected || (( n < WANT || attached > 0 )); then
+    log "resume: no re-init (dp_connected=$(connected && echo yes || echo no) xhci=$n usb_on_tb=$attached)"
+    exit 0
+  fi
+  reinit
+  log "resume: re-initialised $REMOVED Thunderbolt side(s) for DP alt mode; xhci=$(xhci)"
+  exit 0
+fi
+
+if connected; then log "billboard device, but a DP output is connected: nothing to do"; exit 0; fi
+n=$(xhci)
+if (( n < WANT )); then
+  log "billboard device and a Thunderbolt tree is missing (xhci=$n): needs a sleep of about a minute"
+  notify "USB-C needs a reset" "After a very short sleep the USB-C controllers stay off. Close the lid for about a minute, open it, then plug the display in again."
+  exit 0
+fi
+last=$(cat "$RUN/last-reinit" 2>/dev/null || echo 0)
+if (( $(date +%s) - last < 60 )); then
+  log "billboard device again within 60 s of a re-initialisation: only asking for a replug"
+  notify "USB-C display: replug the cable" "Unplug the display and plug it in again."
+  exit 0
+fi
+reinit
+log "re-initialised $REMOVED Thunderbolt side(s); xhci=$(xhci); asking for a replug"
+notify "USB-C display: replug the cable" "DisplayPort mode was not entered, so the USB-C controllers were re-initialised. Unplug the display and plug it in again."
+exit 0

@@ -65,8 +65,8 @@ Last verified **2026-12-05** on Fedora 45 / kernel 7.3.6-300.fc45:
 | Microphone | Working | About −28 dBFS speech over a −60 dBFS floor; a click as capture opens |
 | Headphone jack | Untested | |
 | Wi-Fi (BCM43602) | Working, 2.4 + 5 GHz | Board NVRAM required; **no WPA3-Personal** (firmware); 5 GHz verified on F44 |
-| Deep suspend (S3) | Working | Devices restored; Thunderbolt returns on first rescan except after very short sleeps; occasional early wake |
-| USB-C / Thunderbolt | Working on both sides | LG UltraFine picture + USB + brightness on right and left ports; docks and other displays not validated |
+| Deep suspend (S3) | Working when attended | Devices restored. **Unattended lid-close sleep is not reliable:** a closed-lid wake loop (Dec 5–6) is being instrumented; shut down before transport ([sleep guide](docs/SLEEP.md)) |
+| USB-C / Thunderbolt | Working on both sides | LG UltraFine picture + USB + brightness on right and left ports. After resume, DP alt-mode loss is prevented/recovered automatically; very short sleeps can still leave USB-C off until a one-minute sleep ([details](docs/SLEEP.md#changes-after-the-incident-2026-12-06)). Docks and other displays not validated |
 | Power Saver | Working | Mac-specific TuneD profile (RAPL 10/15 W, CPU/iGPU caps), Thunderbolt L1, Touch Bar 60 s |
 | Fans | Working | Stock SMC control plus a stepped minimum-speed floor; never manual mode |
 | Camera | Working in Firefox | GNOME Camera crashed on F44; not re-tested on F45 |
