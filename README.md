@@ -101,9 +101,8 @@ in order; its version check and recovery preparation are part of the procedure.
 - [`docs/`](docs/README.md): current guides, experiment results and historical references.
 - `sleep/`, `wifi/`, `audio/`, `touchbar/`: detailed investigations, not alternative install guides.
 
-The public export omits recordings, full journals, raw downloads and other
-machine-specific evidence. Some notes name local evidence that is not published;
-those paths are explicitly identified as local where relevant.
+Recordings, full journals, raw downloads, ACPI dumps and other machine-specific
+evidence stay local (gitignored) and are not published; notes that name them say so.
 
 ## Credits and licensing
 

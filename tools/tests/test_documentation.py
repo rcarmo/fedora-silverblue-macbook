@@ -36,10 +36,8 @@ class DocumentationTests(unittest.TestCase):
                         self.assertTrue(dest.is_relative_to(ROOT), f'Link escapes repository: {target}')
                         self.assertTrue(dest.exists(), f'{name}: missing link target {target}')
 
-    def test_exporter_keeps_canonical_front_page(self):
-        exporter = (ROOT / 'tools/make-public-export.sh').read_text()
-        self.assertNotIn('README.public.md', exporter)
-        self.assertFalse((ROOT / 'tools/public/README.public.md').exists())
+    def test_front_page_and_licence_present(self):
+        self.assertTrue((ROOT / 'README.md').is_file())
         self.assertTrue((ROOT / 'LICENSE').is_file())
 
 

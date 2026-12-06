@@ -47,7 +47,7 @@ No RPM build/scriptlet fetches driver or kernel source from the network.
 
 The local workspace also retains `rpms/<version>/`, `akmods-tests/` and a rootless
 Podman container named `macbook-driver-build`. Those artifacts/container are not
-shipped as a reproducible running environment in the public export. A new
+published (they are gitignored, local-only). A new
 builder must provision matching Fedora build dependencies and kernel-devel.
 See [original build notes](../build/driver-build-results.md) for the recorded setup.
 

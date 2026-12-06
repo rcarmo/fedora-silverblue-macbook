@@ -32,10 +32,10 @@ class ExtensionTests(unittest.TestCase):
         self.assertIn('communicate_utf8_async', backend)
         self.assertIn('process.force_exit()', backend)
 
-    def test_public_export_keeps_required_json_manifest(self):
-        exporter = (ROOT / 'tools/make-public-export.sh').read_text()
-        keep = next(line for line in exporter.splitlines() if line.startswith('KEEP='))
-        self.assertIn('^extensions/lg-brightness@macbook-fedora-audit/metadata\\.json$', keep)
+    def test_required_json_manifest_is_not_ignored(self):
+        # *.json is gitignored as local-only; the extension manifest must stay published.
+        ignore = (ROOT / '.gitignore').read_text()
+        self.assertIn('!/extensions/lg-brightness@macbook-fedora-audit/metadata.json', ignore)
 
     def test_user_installer_preserves_unrelated_extensions(self):
         source = (ROOT / 'tools/install-lg-brightness-extension.sh').read_text()

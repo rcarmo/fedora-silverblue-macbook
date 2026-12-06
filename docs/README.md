@@ -42,7 +42,7 @@ commands are preserved as evidence, **not instructions to apply today**.
 - [Full initial log](archive/PROGRESS-full-log-2026-11-01.md) and
   [sleep-work log](archive/PROGRESS-log-2026-11-01-sleep-work.md).
 
-The public export excludes full journals, recordings, ACPI dumps, raw downloads
-and some build/test artifacts. A quoted filesystem path can refer to local-only
+Full journals, recordings, ACPI dumps, raw downloads and some build/test
+artifacts are local-only (gitignored) and not published. A quoted filesystem path can refer to local-only
 evidence; it is not necessarily a missing installation dependency. Published
 sources, current RPMs, configuration and checksum manifests remain available.

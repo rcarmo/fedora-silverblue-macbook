@@ -12,6 +12,8 @@ fail() { echo "ERROR: $*" >&2; exit 1; }
 [[ $(systemctl show systemd-suspend.service -p ActiveState --value) == inactive ]] || fail "suspend in progress"
 cd "$K"; sha256sum -c --quiet SHA256SUMS || fail "kit hash mismatch"
 R=$(mktemp -d /var/lib/macbook-rebuild-kit-XXXXXXXX)
+NV=/etc/firmware/macbook-wifi/brcm/brcmfmac43602-pcie.txt
+OLDMAC=$(sed -n 's/^macaddr=//p' "$NV" 2>/dev/null | head -1)   # keep an installed MAC on reinstall
 cd "$K/files"
 find . -type f | sort | while read -r f; do
   dst=${f#.}
@@ -19,9 +21,12 @@ find . -type f | sort | while read -r f; do
   install -D -m "$(stat -c %a "$f")" "$f" "$dst"
   echo "$dst" >> "$R/installed.txt"
 done
-NV=/etc/firmware/macbook-wifi/brcm/brcmfmac43602-pcie.txt
-if grep -q '^macaddr=00:90:4c:0d:f4:3e$' "$NV"; then   # public placeholder -> random local MAC
-  mac=$(od -An -N5 -tx1 /dev/urandom | tr -s ' ' ':' | sed 's/^:/02:/')
+if grep -q '^macaddr=00:90:4c:0d:f4:3e$' "$NV"; then   # published placeholder
+  if [[ -n $OLDMAC && $OLDMAC != 00:90:4c:0d:f4:3e ]]; then
+    mac=$OLDMAC                                              # reinstall: keep this machine's MAC
+  else
+    mac=$(od -An -N5 -tx1 /dev/urandom | tr -s ' ' ':' | sed 's/^:/02:/')   # new install: random local MAC
+  fi
   sed -i "s/^macaddr=.*/macaddr=$mac/" "$NV"; echo "Wi-Fi NVRAM macaddr set to $mac"
 fi
 restorecon -RF /etc/firmware/macbook-wifi /etc/tuned/profiles/macbook-powersave $(cat "$R/installed.txt")

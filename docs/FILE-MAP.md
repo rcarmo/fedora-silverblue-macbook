@@ -35,18 +35,22 @@ Run from the checkout; read each guide's prerequisites before privileged use.
 | `rebuild-kit/files/usr/local/bin/lg-brightness` | Canonical LG brightness CLI/GTK4 fallback; [guide](LG-BRIGHTNESS.md) |
 | `extensions/lg-brightness@macbook-fedora-audit/` | GNOME Shell 50 Quick Settings slider and asynchronous controller |
 | `tools/install-lg-brightness-extension.sh` | Per-user extension install/enable queue; no root or session restart |
-| `tools/make-public-export.sh` | Produce a sanitised publication snapshot; recreates its destination |
-| `tools/publish-public.sh` | Update the separate public checkout, review, commit and normal push |
+| `tools/check-privacy.py` | Fail if tracked files contain MACs, private IPs, UUIDs or personal names (also run by the tests) |
 
 Nothing installed on the host needs this checkout to remain at its original path.
 The configured hooks run from `/usr/local/sbin`, not from the source directory.
 
 ## Public vs local evidence
 
-The public export retains the current kit, prepared source, patches, specs,
-selected build/audit logs and historical notes. It excludes recordings, full
-journals, raw web/ACPI dumps, local build-test outputs and redundant RPM copies.
-The generated `.excluded-files.txt` lists omitted tracked paths.
+This repository is worked on directly; there is no separate private copy.
+Recordings, full journals, raw web/ACPI dumps, kernel tarballs, the RPM build
+archive (`packaging/rpms/`), akmods test builds and upstream clones are kept in
+the checkout but **gitignored** (see the local-only block in `.gitignore`).
+`tools/check-privacy.py` runs in the test suite and rejects MAC addresses,
+private IPs, UUIDs and, via the untracked `.privacy-local` file, personal names
+such as Wi-Fi networks. The published NVRAM uses a placeholder MAC;
+`rebuild-kit/install-files.sh` keeps an installed MAC on reinstall and generates a
+random local one on a new machine.
 
 In particular, `tools/logs/` is **local-only**: result pages reproduce the useful
 measurements rather than linking to missing raw files. Upstream clones and the

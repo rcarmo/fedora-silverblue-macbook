@@ -23,7 +23,7 @@ fbbe8216fc55df18ac1555b2f3cbd2dd7a7091126ab88e8947b45f9689821c3f  ./files/usr/lo
 b36d991225c27dab6e5ae5809d14d713697d40ad657c457992c603a7a8bd93ab  ./files/usr/local/sbin/macbook-touchbar-idle
 5a365f58c011c8ffbfcbd0f5226721e9b022f14b3c1020098a682f41b48d0ce5  ./files/usr/local/sbin/macbook-usbc-display-check
 456c33849716fa80a166a3bad82b3cc4b14f4fa043215e6b9292890a3113e401  ./files/usr/local/share/applications/lg-brightness.desktop
-0f53d3f8fa27dc2bdf88629c0434e46a2f11556052accdb21d1630c4f4e98d58  ./install-files.sh
+77c29c2fc5ca828b39d8f390c2c340279435a5fd37fd45132e2cae9f2b7a06b1  ./install-files.sh
 66e42a77417fea68111df6b2db282216d67ccde9ad37ca2a03bda5c784813bdb  ./README.md
 f076ab911e7d175c20d635a8c144d49eb2f5a997a1b214afdf4b47d695c9112a  ./rpms/akmod-macbook-cs8409-0.1.20261205-1.fc44.x86_64.rpm
 b6385dd0d2a82202bb51bb555171594ed204c5f7a170d3da2108e506c2c4dcac  ./rpms/akmod-macbook-t1-touchbar-0.1.20261110-1.fc44.x86_64.rpm

@@ -80,7 +80,7 @@ Do not install a persistent service based on this short trial alone. The
 
 ## Evidence locations
 
-Local raw evidence (excluded from the public export):
+Local raw evidence (gitignored, not published):
 
 - `tools/logs/aspm-short-trial-20261110/`: phase CSVs, topology/lighting plan,
   undo receipt, summary and exact temporary-timeout wrapper.
