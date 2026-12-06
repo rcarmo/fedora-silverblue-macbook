@@ -57,6 +57,8 @@ journalctl -b -k --grep='PM: suspend entry|PM: suspend exit|Timekeeping suspende
 journalctl -b -t macbook-sleep -t thunderbolt-remove-rescan
 ```
 
+To see which ACPI event ends a sleep, run `tools/wake-trace.sh` (root) during the test.
+
 ## How the installed fix works
 
 The `systemd-suspend.service` drop-in calls `/usr/local/sbin/macbook-sleep-hook`.

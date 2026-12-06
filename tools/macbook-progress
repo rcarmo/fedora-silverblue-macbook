@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+# Read-only status helper: no sudo and no system changes. Install a copy to ~/.local/bin.
+#   macbook-progress [--notes]     (repository path: $MACBOOK_REPO, default below)
+repo=${MACBOOK_REPO:-$HOME/macbook-fedora-audit-public}
+notes="$repo/PROGRESS.md"
+printf '\n=== Current kernel ===\n'
+uname -r
+printf '\n=== Fedora deployments ===\n'
+rpm-ostree status
+printf '\n=== Caps Lock mapping ===\n'
+gsettings get org.gnome.desktop.input-sources xkb-options
+printf '\n=== Saved progress ===\n%s\n' "$notes"
+printf '\nResume prompt:\nRead %s and continue the Fedora T1 MacBook hardware work.\n' "$notes"
+if [[ ${1:-} == --notes ]]; then
+    if command -v less >/dev/null; then less "$notes"; else more "$notes"; fi
+fi
