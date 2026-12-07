@@ -124,6 +124,22 @@ and the package from 10.0 W to 8.4 W (windowed; fullscreen lets Mutter scan the 
 Powering the idle Alpine Ridge chips off saves another ~0.4 W but is
 [not safe yet](THUNDERBOLT-POWER.md).
 
+## Are tighter CPU caps worth it? (2026-12-07)
+
+No. Interleaved battery sweep, same 4-thread job, machine otherwise idle:
+
+| Cap | Time | Battery energy | Max temp |
+|---|---:|---:|---:|
+| **55% / PL1 10 W (profile)** | 31–32 s | 428–446 J | 46–50 °C |
+| 70% / PL1 10 W | 32 s | 444–479 J | 48 °C |
+| 45% / PL1 10 W | 37–38 s | 498 J (+12%) | 48 °C |
+| 35% / PL1 10 W | 48 s | 592 J (+35%) | 45–47 °C |
+| 55% / PL1 7 W | 32 s | 443 J | 50 °C |
+
+With EPP `power` a CPU-only load settles near 6 W, so neither 55% nor PL1 binds. Lower caps
+keep the rest of the system (~8 W) on longer and cost battery for 1–3 °C. PL1 only matters for
+combined CPU+GPU loads; the one seen (AV1 software decode at 10 W) was fixed at the source.
+
 ## Measured on the reference machine (2026-12-04, battery, same workload)
 
 | Sensor | Before | ~1 min after |
