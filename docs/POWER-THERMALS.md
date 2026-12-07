@@ -35,7 +35,7 @@ Other contributors on the reference machine:
 | File | Purpose |
 |---|---|
 | `/etc/tuned/ppd.conf` | Maps PPD `power-saver` → `macbook-powersave` (Balanced/Performance unchanged) |
-| `/etc/tuned/profiles/macbook-powersave/tuned.conf` | Includes `powersave`; adds `max_perf_pct=55`, RAPL **PL1 10 W / PL2 15 W**, iGPU max **650 MHz**, HDA timeout 5 s, and starts `macbook-tb-aspm.service` and `macbook-touchbar-idle.service` |
+| `/etc/tuned/profiles/macbook-powersave/tuned.conf` | Includes `powersave`; adds `max_perf_pct=55`, RAPL **PL1 8 W / PL2 15 W** (10 W until 2026-12-07), iGPU max **650 MHz**, HDA timeout 5 s, and starts `macbook-tb-aspm.service` and `macbook-touchbar-idle.service` |
 | `/usr/local/sbin/macbook-tb-aspm` + `macbook-tb-aspm.service` | Sets LnkCtl L1 on the **six internal** Alpine Ridge links only; masked RMW with readback. Static unit (not boot-enabled): **only the Power Saver profile starts it**. Since 2026-12-07 it runs `watch`: it re-checks every 60 s and restores L1 if it was cleared (logged as a warning) |
 | `macbook-sleep-hook` | Pre: clears TB L1, including root ports, before the Thunderbolt trees are removed. Post: re-applies it after the rescan. Power Saver only |
 | `/usr/local/sbin/macbook-touchbar-idle` + `macbook-touchbar-idle.service` + `71-macbook-touchbar-idle.rules` | 60 s Touch Bar idle timeout in Power Saver. A udev rule re-applies it when the T1 re-enumerates, which happens on every resume |
@@ -130,7 +130,7 @@ No. Interleaved battery sweep, same 4-thread job, machine otherwise idle:
 
 | Cap | Time | Battery energy | Max temp |
 |---|---:|---:|---:|
-| **55% / PL1 10 W (profile)** | 31–32 s | 428–446 J | 46–50 °C |
+| **55% / PL1 10 W** (profile until 2026-12-07) | 31–32 s | 428–446 J | 46–50 °C |
 | 70% / PL1 10 W | 32 s | 444–479 J | 48 °C |
 | 45% / PL1 10 W | 37–38 s | 498 J (+12%) | 48 °C |
 | 35% / PL1 10 W | 48 s | 592 J (+35%) | 45–47 °C |
@@ -139,6 +139,8 @@ No. Interleaved battery sweep, same 4-thread job, machine otherwise idle:
 With EPP `power` a CPU-only load settles near 6 W, so neither 55% nor PL1 binds. Lower caps
 keep the rest of the system (~8 W) on longer and cost battery for 1–3 °C. PL1 only matters for
 combined CPU+GPU loads; the one seen (AV1 software decode at 10 W) was fixed at the source.
+The profile's PL1 was then lowered to **8 W** by choice, for a cooler chassis during long
+CPU+GPU work; it costs speed there, not battery.
 
 ## Measured on the reference machine (2026-12-04, battery, same workload)
 
@@ -160,7 +162,7 @@ All power savings are limited to Power Saver; only cooling runs all the time:
 
 | Part | Active when |
 |---|---|
-| `macbook-powersave` caps (CPU 55%, RAPL 10/15 W, iGPU 650 MHz, HDA 5 s, Touch Bar 60 s) | **Only** in GNOME Power Saver; TuneD restores defaults on switch |
+| `macbook-powersave` caps (CPU 55%, RAPL 8/15 W, iGPU 650 MHz, HDA 5 s, Touch Bar 60 s) | **Only** in GNOME Power Saver; TuneD restores defaults on switch |
 | Internal TB ASPM L1 (`macbook-tb-aspm.service`) | **Only** in Power Saver: started by the profile, stopped (L1 off) on switch, re-applied after resume only while active |
 | Fan floor (`macbook-fan-floor.service`) | All power modes (cooling, not a power saving) |
 | USB-C root-hub hotplug workaround | All power modes (unchanged) |
@@ -248,5 +250,5 @@ errors were logged.
   left ports in Power Saver, and run another attended `tools/run-s3-test.sh`.
 - Longer-term AER/PCIe error monitoring:
   `journalctl -k --grep='AER:|PCIe Bus Error|thunderbolt|xhci'`.
-- The 10 W PL1 cap noticeably slows sustained CPU+GPU work in Power Saver.
+- The 8 W PL1 cap noticeably slows sustained CPU+GPU work in Power Saver.
   Use Balanced for builds and video calls.

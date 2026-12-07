@@ -825,7 +825,7 @@ class TunedProfileTests(unittest.TestCase):
             self.assertNotIn(':', key, f'Colon in sysfs key splits under ConfigParser: {key}')
         self.assertEqual(
             sysfs_items['/sys/class/powercap/intel-rapl?0/constraint_0_power_limit_uw'],
-            '10000000',
+            '8000000',
         )
         # Thunderbolt L1 is owned by this profile only (start here, TuneD rollback stops it).
         self.assertEqual(prof['service']['service.macbook-tb-aspm'], 'start')

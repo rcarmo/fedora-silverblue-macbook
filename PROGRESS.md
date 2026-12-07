@@ -14,7 +14,7 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
 | Audio packages | **0.1.20261205-2.fc45** (7.2.x + 7.3.x trees; 7.3 in use; blocks kernels ≥ 7.4) |
 | Configuration | [Rebuild kit](rebuild-kit/README.md): sleep hooks, Wi-Fi NVRAM, USB-C, Power Saver profile, fan floor |
 | Wi-Fi firmware lookup | `firmware_class.path=/etc/firmware/macbook-wifi` |
-| Power Saver | `macbook-powersave`: RAPL 10/15 W, CPU 55%, iGPU 650 MHz, internal TB L1 (60 s watch), Touch Bar 60 s |
+| Power Saver | `macbook-powersave`: RAPL 8/15 W, CPU 55%, iGPU 650 MHz, internal TB L1 (60 s watch), Touch Bar 60 s |
 | Supported versions | [Support matrix](README.md#supported-fedora-and-kernel-versions) |
 
 - Booted audit on F45: **0 failures**. Attended acceptance on 2026-12-05 passed

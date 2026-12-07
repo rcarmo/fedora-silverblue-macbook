@@ -69,7 +69,7 @@ Last verified **2026-12-05** on Fedora 45 / kernel 7.3.6-300.fc45:
 | Wi-Fi (BCM43602) | Working, 2.4 + 5 GHz | Board NVRAM required; **no WPA3-Personal** (firmware); 5 GHz verified on F44 |
 | Deep suspend (S3) | Working on battery | On AC the SMC wakes S3 within seconds, so a closed lid on AC only locks ([details](docs/SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026)) |
 | USB-C / Thunderbolt | Working on both sides | LG UltraFine picture, USB and brightness; DP loss after resume is handled automatically ([details](docs/SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026)). Docks not validated |
-| Power Saver | Working | Mac-specific TuneD profile (RAPL 10/15 W, CPU/iGPU caps), Thunderbolt L1 with a 60 s watch, Touch Bar 60 s |
+| Power Saver | Working | Mac-specific TuneD profile (RAPL 8/15 W, CPU/iGPU caps), Thunderbolt L1 with a 60 s watch, Touch Bar 60 s |
 | Fans | Working | Stock SMC control plus a stepped minimum-speed floor; never manual mode |
 | Camera | Working in Firefox | GNOME Camera crashed on F44; not re-tested on F45 |
 | Bluetooth | Pairing untested | Controller detected |

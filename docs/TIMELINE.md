@@ -85,4 +85,5 @@ enabled. [Power Saver](POWER-THERMALS.md#l1-lost-overnight-2026-12-07) ·
 ## 2026-12-07 — Safe updates
 
 Added `tools/upgrade.sh` and a `kernel-core >= 7.4` conflict in both driver packages (Release 2);
-upgraded to 45.20261207.0 / 7.3.8 with it. [Updating](UPDATES.md).
+upgraded to 45.20261207.0 / 7.3.8 with it. [Updating](UPDATES.md). A cap sweep showed lower CPU caps
+cost battery; the Power Saver PL1 was set to 8 W for a cooler chassis under heavy load.

@@ -91,7 +91,7 @@ stateDiagram-v2
   Performance --> Balanced
   state PowerSaver {
     [*] --> Applied
-    Applied: RAPL 10/15 W, CPU max_perf 55, iGPU 650 MHz, HDA 5 s
+    Applied: RAPL 8/15 W, CPU max_perf 55, iGPU 650 MHz, HDA 5 s
     Applied --> Services
     Services: macbook-tb-aspm watch (L1, re-check 60 s)<br/>macbook-touchbar-idle (60 s)
   }

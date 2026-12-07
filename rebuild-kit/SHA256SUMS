@@ -11,7 +11,7 @@ bc123ade564cce10fe8a86e63b316a9c13d2edb2f44562f726428801766865bf  ./files/etc/sy
 f46e21c6f1bf6d58b60ddd91c835cef5c3beed4bdaf8200425b705f211398da3  ./files/etc/systemd/system/macbook-usbc-runtime.service
 bd6cb188b763fb3ac21af3c1e4f43bd8f519fb195c5784ee1dbf4b7c13bb7e8c  ./files/etc/systemd/system/systemd-suspend.service.d/50-macbook-s3.conf
 14ebdb7580e639053e68a9acb17e7c688283d0e86dbb9a125a0d9738e0d17ebb  ./files/etc/tuned/ppd.conf
-af641dc31ec60e4f442aff4b1b3494ba6ab5ca6598dd361825dfe928fa63d3e7  ./files/etc/tuned/profiles/macbook-powersave/tuned.conf
+8c3a5b4aa3dee3bbce849ddc2799262a64c791797194fe2283736c573712ed3a  ./files/etc/tuned/profiles/macbook-powersave/tuned.conf
 03428f8167e68cdc3ccebe50ed95c7199d960dace1149e2b0e6fad4076b1d1c1  ./files/etc/udev/rules.d/61-macbook-nvme-d3cold.rules
 ee2df37f0e2494311345d0bc60301ed3283dbc02ffe48a46dbdca2313f1cfabc  ./files/etc/udev/rules.d/70-lg-ultrafine-brightness.rules
 08d01985828d82f90a96110b83c4c11200df02ad219e2f452bf7a99e166c78bc  ./files/etc/udev/rules.d/71-macbook-touchbar-idle.rules
