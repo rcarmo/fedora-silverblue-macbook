@@ -1,0 +1,194 @@
+#!/usr/bin/bash
+# MacBookPro13,2: power idle Alpine Ridge Thunderbolt controllers off (Power Saver only).
+#
+# Apple firmware cuts power to a controller in its root port's _PS3 once RTPC(0) has been
+# evaluated (macbook_tb_rtd3 module) and the whole tree is runtime-suspended. Linux never
+# lets the tree suspend on its own: the Alpine Ridge NHI stays active under the thunderbolt
+# driver, and 99-macbook-usbc-runtime.rules keeps the USB3 root hub on for hotplug. "off"
+# therefore unbinds the NHI and lets the USB3 root hub suspend; "on" undoes both.
+# Measured 2026-12-07: ~0.35-0.4 W for both controllers. DisplayPort alt mode and USB 2.0
+# (chipset xHCI) work with a controller off; USB 3 and Thunderbolt devices need it on.
+# A plug-in while off raises a firmware hotplug event; the module turns it into a uevent and
+# 74-macbook-tb-rtd3.rules runs "wake <port>".
+#
+#   macbook-tb-rtd3 status | run | on <RP05|RP09|all> | off <RP05|RP09> | wake <port>
+#                   | hold <name> | release <name>
+# run    : service loop (macbook-tb-rtd3.service, started by the TuneD Power Saver profile);
+#          powers a controller off after it has been idle for two checks; on stop: on all.
+# hold   : power everything on and pause run (sleep hook, USB-C display recovery);
+#          also pauses macbook-tb-aspm watch. Holds expire after 15 min.
+# Idle = complete tree, no USB device below its xHCI, no Thunderbolt device beyond the host
+# router, no DisplayPort output connected, no hold.
+# Only trees re-initialised by a sleep this boot are powered off ($RUN/fresh.<port>, written
+# by macbook-sleep-hook after the post-resume rescan). On a tree still in the state the boot
+# firmware left it in, an xHCI runtime suspend drops the internal link (pciehp Link Down ->
+# "HC died") and unbinding the NHI leaves the host router inaccessible (seen 2026-12-07).
+# A failed power-off marks the port ($RUN/failed.<port>) until the next sleep.
+# Journal tag: macbook-tb-rtd3. Reads sysfs attributes only: never PCI config space, which
+# would wake a powered-off tree.
+set -u
+export PATH=/usr/sbin:/usr/bin
+TAG=macbook-tb-rtd3
+R=${MACBOOK_SYSFS_ROOT:-}          # test hook only
+RUN=${MACBOOK_TB_RUN:-/run/macbook-tb}
+MOD=$R/sys/module/macbook_tb_rtd3/parameters
+PCI=$R/sys/bus/pci/devices
+INTERVAL=${MACBOOK_TB_INTERVAL:-20}
+MIN_ON=${MACBOOK_TB_MIN_ON:-60}    # stay on at least this long after powering on
+declare -A ROOT=([RP05]=0000:00:1c.4 [RP09]=0000:00:1d.0)
+log() { if [[ -n ${MACBOOK_TB_LOG:-} ]]; then echo "LOG $*" >&2; else logger -t "$TAG" -- "$*" 2>/dev/null || echo "$TAG: $*" >&2; fi; }
+
+id_of() { echo "$(sed 's/^0x//' "$1/vendor" 2>/dev/null):$(sed 's/^0x//' "$1/device" 2>/dev/null)"; }
+# child <parent-path> <vendor:device>: first direct PCI child with that ID
+child() {
+  local c
+  for c in "$1"/0000:*; do [[ -d $c && $(id_of "$c") == "$2" ]] && { echo "$c"; return 0; }; done
+  return 1
+}
+# tree <port>: sets UP NHI XHCI paths (empty if the tree is incomplete)
+tree() {
+  local rp=$PCI/${ROOT[$1]} d
+  UP= NHI= XHCI=
+  [[ -d $rp ]] || return 1
+  rp=$(readlink -f "$rp")
+  UP=$(child "$rp" 8086:1578) || return 1
+  for d in "$UP"/0000:*; do
+    [[ -d $d ]] || continue
+    [[ -z $NHI ]] && NHI=$(child "$d" 8086:15d2)
+    [[ -z $XHCI ]] && XHCI=$(child "$d" 8086:15d4)
+  done
+  [[ -n $NHI && -n $XHCI ]]
+}
+rpm() { cat "$1/power/runtime_status" 2>/dev/null; }
+rtbt() { cat "$MOD/${1,,}" 2>/dev/null; }
+usb3_hub() { local u; for u in "$XHCI"/usb*; do [[ $(cat "$u/idProduct" 2>/dev/null) == 0003 ]] && echo "$u"; done; }
+usb_devices() { local n=0 d; for d in "$XHCI"/usb*/*-*; do [[ -e $d/idVendor ]] && n=$((n + 1)); done; echo $n; }
+tb_devices() {  # Thunderbolt devices beyond the host router on this NHI's domain
+  local n=0 d dom
+  for dom in "$NHI"/domain*; do
+    for d in "$dom"/*-*; do [[ -d $d && ${d##*/} != "${dom##*domain}-0" ]] && n=$((n + 1)); done
+  done
+  echo $n
+}
+dp_connected() { grep -qx connected "$R"/sys/class/drm/card*-DP-*/status 2>/dev/null; }
+held() {
+  local f now
+  now=$(date +%s)
+  for f in "$RUN"/hold.*; do
+    [[ -e $f ]] || continue
+    (( now - $(stat -c %Y "$f") < 900 )) && return 0
+    rm -f "$f"; log "expired stale hold ${f##*/hold.}"
+  done
+  return 1
+}
+need_module() {
+  [[ -d $MOD ]] || modprobe macbook_tb_rtd3 2>/dev/null
+  [[ -d $MOD ]] || { log "macbook_tb_rtd3 module not available"; return 1; }
+}
+
+# locked <function> <args>: run one power operation under $RUN/lock in a subshell, so the lock
+# is released when it returns (the service loop must not keep it while it sleeps).
+locked() { ( flock -w 30 9 || log "WARNING lock timeout"; "$@" ) 9> "$RUN/lock"; }
+
+power_on() {  # $1 = port (caller holds the lock)
+  local p=$1 hub i
+  need_module || return 1
+  echo 1 > "$MOD/${p,,}" 2>/dev/null
+  if tree "$p"; then
+    if [[ ! -e $NHI/driver ]]; then
+      echo "${NHI##*/}" > "$R/sys/bus/pci/drivers/thunderbolt/bind" 2>/dev/null \
+        || log "$p: WARNING could not bind thunderbolt to ${NHI##*/}"
+    fi
+    hub=$(usb3_hub); [[ -n $hub ]] && echo on > "$hub/power/control"
+    for i in 1 2 3 4 5 6 7 8 9 10; do [[ $(rpm "$PCI/${ROOT[$p]}") == active ]] && break; sleep 0.3; done
+  fi
+  date +%s > "$RUN/on.$p"
+  log "$p: on ($(rtbt "$p"); root $(rpm "$PCI/${ROOT[$p]}"))"
+}
+
+power_off() {  # $1 = port; only when idle and the tree is complete (caller holds the lock)
+  local p=$1 hub i
+  need_module || return 1
+  tree "$p" || { log "$p: tree incomplete; not powering off"; return 1; }
+  [[ -f $RUN/fresh.$p ]] || { log "$p: not re-initialised by a sleep since boot; not powering off"; return 1; }
+  [[ -f $RUN/failed.$p ]] && { log "$p: an earlier power-off failed; not retrying until the next sleep"; return 1; }
+  held && { log "$p: hold active; not powering off"; return 1; }
+  if (( $(usb_devices) + $(tb_devices) > 0 )) || dp_connected; then
+    log "$p: in use; not powering off"; return 1
+  fi
+  echo 0 > "$MOD/${p,,}" || return 1
+  hub=$(usb3_hub); [[ -n $hub ]] && echo auto > "$hub/power/control"
+  if [[ -e $NHI/driver ]]; then echo "${NHI##*/}" > "$NHI/driver/unbind"; fi
+  echo auto > "$NHI/power/control"
+  for i in $(seq 1 20); do [[ $(rpm "$PCI/${ROOT[$p]}") == suspended ]] && break; sleep 0.2; done
+  if [[ $(rpm "$PCI/${ROOT[$p]}") != suspended ]]; then
+    log "$p: WARNING tree did not suspend (root $(rpm "$PCI/${ROOT[$p]}")); powering back on; no retry until the next sleep"
+    touch "$RUN/failed.$p"
+    power_on "$p"; return 1
+  fi
+  rm -f "$RUN/idle.$p"
+  log "$p: off"
+}
+
+status() {
+  local p
+  for p in RP05 RP09; do
+    if tree "$p"; then
+      printf '%s root=%s %s nhi=%s usb=%s tb=%s hub=%s\n' "$p" "$(rpm "$PCI/${ROOT[$p]}")" \
+        "$(rtbt "$p" || echo 'module=absent')" "$([[ -e $NHI/driver ]] && echo bound || echo unbound)" \
+        "$(usb_devices)" "$(tb_devices)" "$(cat "$(usb3_hub)/power/control" 2>/dev/null || echo -)"
+    else
+      echo "$p tree incomplete (absent after a short sleep?)"
+    fi
+  done
+  held && echo "hold: $(cd "$RUN" && ls hold.* | sed 's/hold\.//' | tr '\n' ' ')"
+  for p in RP05 RP09; do
+    [[ -f $RUN/fresh.$p ]] || echo "$p: not re-initialised by a sleep since boot (stays on)"
+    [[ -f $RUN/failed.$p ]] && echo "$p: power-off failed; stays on until the next sleep"
+  done
+  dp_connected && echo "DisplayPort output connected"
+  return 0
+}
+
+loop() {
+  local p last
+  trap 'log "stopping: powering all on"; for p in RP05 RP09; do locked power_on "$p"; done; exit 0' TERM INT
+  need_module || exit 1
+  log "started (interval ${INTERVAL}s, minimum on-time ${MIN_ON}s)"
+  for p in RP05 RP09; do date +%s > "$RUN/on.$p"; done
+  while :; do
+    if ! held; then
+      for p in RP05 RP09; do
+        [[ $(rpm "$PCI/${ROOT[$p]}") == active ]] || continue
+        [[ -f $RUN/fresh.$p && ! -f $RUN/failed.$p ]] || continue
+        tree "$p" || continue
+        last=$(cat "$RUN/on.$p" 2>/dev/null || echo 0)
+        if (( $(usb_devices) + $(tb_devices) == 0 )) && ! dp_connected; then
+          if [[ -f $RUN/idle.$p ]] && (( $(date +%s) - last >= MIN_ON )); then locked power_off "$p"
+          else touch "$RUN/idle.$p"; fi
+        else
+          rm -f "$RUN/idle.$p"
+        fi
+      done
+    fi
+    sleep "$INTERVAL" & wait $!
+  done
+}
+
+[[ $(cat "$R/sys/class/dmi/id/product_name" 2>/dev/null) == MacBookPro13,2 ]] || exit 0
+mkdir -p "$RUN"
+cmd=${1:-status}; arg=${2:-}
+port_arg() { [[ $arg == RP05 || $arg == RP09 ]] || { echo "usage: $0 $cmd RP05|RP09" >&2; exit 2; }; }
+case $cmd in
+status) status ;;
+run) loop ;;
+on) if [[ $arg == all ]]; then locked power_on RP05; locked power_on RP09; else port_arg; locked power_on "$arg"; fi ;;
+off) port_arg; locked power_off "$arg" ;;
+wake) port_arg; log "$arg: hotplug while powered off"; locked power_on "$arg" ;;
+hold) [[ -n $arg ]] || exit 2; touch "$RUN/hold.$arg"
+      [[ -d $MOD ]] && for p in RP05 RP09; do locked power_on "$p"; done; exit 0 ;;
+release) [[ -n $arg ]] || exit 2; rm -f "$RUN/hold.$arg"; for p in RP05 RP09; do date +%s > "$RUN/on.$p"; done ;;
+resumed) # macbook-sleep-hook post, after the Thunderbolt rescan: trees re-initialised by firmware
+  for p in RP05 RP09; do rm -f "$RUN/failed.$p"; tree "$p" && touch "$RUN/fresh.$p"; done; exit 0 ;;
+*) echo "usage: $0 status|run|on <port|all>|off <port>|wake <port>|hold <name>|release <name>|resumed" >&2; exit 2 ;;
+esac

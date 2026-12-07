@@ -74,3 +74,10 @@ Rebased to Fedora 45 (kernel 7.3.6); hardware acceptance passed. USB-C display l
 after resume is now fixed. The closed-lid wake loop was traced to the SMC waking S3 on AC,
 so a closed lid on AC now only locks. The project is now a single public repository.
 [Sleep guide](SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026).
+
+## 2026-12-07 — Power Saver audit
+
+Lost root-port Thunderbolt L1 kept the package at PC3 (~3 W extra); a 60-second L1 watch
+now restores it. An Alpine Ridge power-off experiment (~0.4 W) is documented but not
+enabled. [Power Saver](POWER-THERMALS.md#l1-lost-overnight-2026-12-07) ·
+[Thunderbolt power-off](THUNDERBOLT-POWER.md).

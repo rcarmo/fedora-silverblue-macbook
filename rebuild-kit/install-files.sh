@@ -36,7 +36,7 @@ systemctl daemon-reload
 systemctl enable macbook-usbc-runtime.service macbook-fan-floor.service
 # macbook-tb-aspm.service is static: the TuneD macbook-powersave profile starts/stops it.
 systemctl disable macbook-tb-aspm.service 2>/dev/null || true
-systemctl stop macbook-tb-aspm.service macbook-touchbar-idle.service 2>/dev/null || true   # TuneD must record "stopped" as baseline
+systemctl stop macbook-tb-aspm.service macbook-touchbar-idle.service macbook-tb-rtd3.service 2>/dev/null || true   # TuneD must record "stopped" as baseline
 udevadm control --reload
 dconf update   # 50-macbook-power: no idle suspend on AC
 systemctl reload systemd-logind   # 50-macbook-lid-ac.conf (reload, never restart logind)

@@ -31,6 +31,8 @@ Run from the checkout; read each guide's prerequisites before privileged use.
 | `tools/tests/` | Hardware-free ASPM, power/thermal, LG brightness and maintained-documentation tests |
 | `tools/install-lg-brightness.sh` | Install only the LG command, launcher and seat-access rule |
 | `rebuild-kit/files/usr/local/sbin/macbook-usbc-display-check` | USB-C DP alt-mode recovery (`resume` mode from the sleep hook; Billboard mode from udev) |
+| `rebuild-kit/files/usr/local/sbin/macbook-tb-rtd3` | Experimental Alpine Ridge power-off helper + unit + udev rule; **not enabled** ([why](THUNDERBOLT-POWER.md)) |
+| `thunderbolt/tb-rtd3/` | Canonical `macbook_tb_rtd3` module source (packaged in Touch Bar 0.1.20261207) |
 | `rebuild-kit/files/usr/local/sbin/macbook-lid-unplug` | Suspends if the charger is removed with the lid closed (`73-macbook-lid-unplug.rules`); pairs with `logind.conf.d/50-macbook-lid-ac.conf` (lock on AC) |
 | `rebuild-kit/files/usr/local/sbin/macbook-touchbar-idle` | Power Saver Touch Bar timeout helper (`apply`/`restore`/`sync`), driven by TuneD and udev |
 | `tools/rebase-fedora45.sh` | Preflight (`--check`) and staged Fedora 45 rebase that swaps in the fc45 driver RPMs; never reboots; [guide](FEDORA-45.md) |

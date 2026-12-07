@@ -10,6 +10,13 @@ Only physical internal links under PCH root ports 0000:00:1c.4 (8086:9d14) and
 External hotplug downstream ports (.1 and .4) and any attached external PCIe or
 Thunderbolt devices (including external Alpine Ridge docks) are never modified.
 Writes use masked setpci RMW on LnkCtl bit 1 (0x0002) with readback verification.
+
+A tree whose root port is runtime-suspended (macbook-tb-rtd3 powered it off) is skipped by
+enable/status/watch: reading its config space would wake it. PCI save/restore keeps L1
+across those power cycles. disable always wakes and clears every tree.
+watch (macbook-tb-aspm.service): enable, then re-check every 60 s and restore L1 if it was
+lost (logged as a warning), paused while a hold exists in /run/macbook-tb (sleep, USB-C
+display recovery).
 """
 import argparse
 import json
@@ -18,6 +25,7 @@ from pathlib import Path
 import subprocess
 import sys
 import syslog
+import time
 
 DMI_PRODUCT = Path('/sys/class/dmi/id/product_name')
 PCI = Path('/sys/bus/pci/devices')
@@ -27,6 +35,9 @@ DOWNSTREAM_ID = '8086:15d3'
 INTERNAL_ENDPOINTS = {'00': '8086:15d2', '02': '8086:15d4'}  # slot (hex) -> expected ID
 L1_CAP_BIT = 1 << 11
 L1_CTL_BIT = 0x0002
+HOLD_DIR = Path('/run/macbook-tb')
+HOLD_MAX_AGE = 900
+WATCH_INTERVAL = 60
 
 
 def text(path):
@@ -85,7 +96,23 @@ def direct_children(parent_real, by_parent):
     return sorted(by_parent.get(parent_real, []), key=lambda p: p.name)
 
 
-def discover_links():
+def runtime_status(path):
+    try:
+        return text(path / 'power' / 'runtime_status')
+    except OSError:
+        return 'unknown'
+
+
+def held(now=None):
+    """True while a fresh hold file exists (sleep hook, USB-C display recovery)."""
+    now = time.time() if now is None else now
+    try:
+        return any(now - f.stat().st_mtime < HOLD_MAX_AGE for f in HOLD_DIR.glob('hold.*'))
+    except OSError:
+        return False
+
+
+def discover_links(skip_asleep=False, asleep=None):
     """Return (links, warnings, roots).
 
     links: paired internal L1-capable links [(parent_node, child_node), ...].
@@ -105,6 +132,10 @@ def discover_links():
         root_entry = PCI / root_bdf
         if not root_entry.exists():
             warnings.append(f'{root_bdf}: root port missing')
+            continue
+        if skip_asleep and runtime_status(root_entry) == 'suspended':
+            if asleep is not None:
+                asleep.append(root_bdf)   # powered off by macbook-tb-rtd3; do not wake it
             continue
         root = read_node(root_entry)
         if root['id'] != expected_root_id or root['type'] != 4:
@@ -131,7 +162,11 @@ def discover_links():
             expected_ep_id = INTERNAL_ENDPOINTS.get(slot_hex.lower()) if fn_str == '0' else None
             if not expected_ep_id:
                 continue
-            down = read_node(down_entry)
+            try:
+                down = read_node(down_entry)
+            except (RuntimeError, subprocess.SubprocessError) as error:
+                warnings.append(f'{down_entry.name}: skipped ({error})')
+                continue
             if down['id'] != DOWNSTREAM_ID or down['type'] != 6:
                 warnings.append(f'{down["bdf"]}: unexpected downstream bridge {down["id"]}')
                 continue
@@ -139,7 +174,12 @@ def discover_links():
             if len(ep_candidates) != 1:
                 warnings.append(f'{down["bdf"]}: expected 1 internal endpoint, found {len(ep_candidates)}')
                 continue
-            endpoint = read_node(ep_candidates[0])
+            try:
+                endpoint = read_node(ep_candidates[0])
+            except (RuntimeError, subprocess.SubprocessError) as error:
+                # e.g. an NHI whose host router no longer responds: leave its link alone
+                warnings.append(f'{ep_candidates[0].name}: skipped ({error})')
+                continue
             if endpoint['id'] != expected_ep_id or endpoint['type'] not in (0, 1):
                 warnings.append(f'{endpoint["bdf"]}: unexpected endpoint {endpoint["id"]}')
                 continue
@@ -156,11 +196,13 @@ def write_l1(bdf, enable):
         raise RuntimeError(f'{bdf}: L1 readback mismatch (expected {target:#06x}, got {actual:#06x})')
 
 
-def apply_links(enable):
-    links, warnings, roots = discover_links()
-    for warning in warnings:
-        log(f'WARNING: {warning}', syslog.LOG_WARNING)
-    if not roots:
+def apply_links(enable, quiet=False):
+    asleep = []
+    links, warnings, roots = discover_links(skip_asleep=enable, asleep=asleep)
+    if not quiet:
+        for warning in warnings:
+            log(f'WARNING: {warning}', syslog.LOG_WARNING)
+    if not roots and not asleep:
         raise RuntimeError('No validated Alpine Ridge root ports found')
 
     ordered = []
@@ -180,7 +222,7 @@ def apply_links(enable):
                 seen.add(root['bdf'])
                 ordered.append(root)
 
-    changed = 0
+    changed = []
     already = 0
     target = L1_CTL_BIT if enable else 0
     for node in ordered:
@@ -189,25 +231,51 @@ def apply_links(enable):
             already += 1
             continue
         write_l1(node['bdf'], enable)
-        changed += 1
+        changed.append(node['bdf'])
 
     action = 'enabled' if enable else 'disabled'
     summary = {
         'action': action,
         'links': len(links),
         'functions': len(ordered),
-        'changed': changed,
+        'changed': len(changed),
+        'changed_bdfs': changed,
         'already': already,
+        'asleep': asleep,
         'warnings': warnings,
     }
-    if enable and not links:
+    if quiet:
+        return summary
+    if enable and not links and not asleep:
         log('enable: Thunderbolt tree absent; nothing to enable (re-applied when it returns)')
-    log(f'{action}: links={len(links)} changed={changed} already={already} warnings={len(warnings)}')
+    log(f'{action}: links={len(links)} changed={len(changed)} already={already} '
+        f'asleep={len(asleep)} warnings={len(warnings)}')
     return summary
 
 
+def watch(interval=WATCH_INTERVAL, iterations=None, sleep=time.sleep):
+    """Enable L1, then restore it whenever it is found cleared (safety net)."""
+    apply_links(enable=True)
+    count = 0
+    while iterations is None or count < iterations:
+        count += 1
+        sleep(interval)
+        if held():
+            continue
+        try:
+            summary = apply_links(enable=True, quiet=True)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+            log(f'watch: ERROR {error}', syslog.LOG_ERR)
+            continue
+        if summary['changed']:
+            log(f'watch: L1 had been cleared on {" ".join(summary["changed_bdfs"])}; restored',
+                syslog.LOG_WARNING)
+    return 0
+
+
 def status_report():
-    links, warnings, roots = discover_links()
+    asleep = []
+    links, warnings, roots = discover_links(skip_asleep=True, asleep=asleep)
     items = []
     for parent, child in links:
         p_on = bool(parent['ctl'] & L1_CTL_BIT)
@@ -225,7 +293,8 @@ def status_report():
     return {
         'links': items,
         'roots': root_items,
-        'all_enabled': bool(items) and all(i['both_l1'] for i in items),
+        'asleep': asleep,
+        'all_enabled': bool(items or asleep) and all(i['both_l1'] for i in items),
         'any_enabled': any(i['parent_l1'] or i['child_l1'] for i in items) or any(r['l1'] for r in root_items),
         'warnings': warnings,
     }
@@ -233,7 +302,7 @@ def status_report():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=('status', 'enable', 'disable'))
+    parser.add_argument('command', choices=('status', 'enable', 'disable', 'watch'))
     parser.add_argument('--json', action='store_true', help='Emit machine-readable JSON')
     args = parser.parse_args(argv)
 
@@ -254,12 +323,16 @@ def main(argv=None):
                       f'L1={item["parent_l1"]}/{item["child_l1"]}')
             for root in report['roots']:
                 print(f'root {root["bdf"]} ({root["id"]}): L1={root["l1"]}')
+            for bdf in report['asleep']:
+                print(f'root {bdf}: controller powered off (macbook-tb-rtd3); not read')
             for warning in report['warnings']:
                 print(f'WARNING: {warning}', file=sys.stderr)
             print(f'All {len(report["links"])} internal links L1-enabled: {report["all_enabled"]}; '
                   f'any L1 set: {report["any_enabled"]}')
         return 0 if report['all_enabled'] else 1
 
+    if args.command == 'watch':
+        return watch()
     summary = apply_links(enable=(args.command == 'enable'))
     if args.json:
         print(json.dumps(summary, indent=2))

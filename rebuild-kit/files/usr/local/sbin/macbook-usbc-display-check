@@ -44,8 +44,12 @@ mounted_below() {  # 0 if a mounted block device sits below PCI device $1
   return 1
 }
 
+RTD3=${MACBOOK_TB_RTD3:-/usr/local/sbin/macbook-tb-rtd3}
 reinit() {  # remove both Thunderbolt upstream ports (unless storage is mounted behind one), rescan
   local nhi up removed=0
+  # Power Saver may have powered an idle controller off (macbook-tb-rtd3): power both on and
+  # pause it, so the removal sees bound NHIs; released at the end.
+  [[ -x $RTD3 ]] && "$RTD3" hold usbc-display
   for nhi in "$R"/sys/bus/pci/drivers/thunderbolt/0000:*; do
     [[ -e $nhi ]] || continue
     up=$(dirname "$(dirname "$(readlink -f "$nhi")")")   # NHI -> downstream port -> upstream port
@@ -57,6 +61,7 @@ reinit() {  # remove both Thunderbolt upstream ports (unless storage is mounted 
   echo 1 > "$R/sys/bus/pci/rescan"
   sleep 3
   date +%s > "$RUN/last-reinit"
+  [[ -x $RTD3 ]] && "$RTD3" release usbc-display
   REMOVED=$removed
 }
 tb_usb_devices() {  # USB devices (not root hubs) below the Thunderbolt-side xHCIs

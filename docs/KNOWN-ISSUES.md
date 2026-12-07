@@ -43,7 +43,12 @@ See the [sleep guide](SLEEP.md) for normal behavior and testing.
   −60 dBFS floor, with a click as capture opens. Headphone output is untested.
 - Camera works in Firefox; GNOME Camera crashes on this installation.
 - Touch Bar idle blanking, input restore, keys, Fn switching and post-S3 operation
-  are verified with 0.1.20261110. [Patch details](T1-IDLE-AND-ASPM.md).
+  are verified with 0.1.20261110 (0.1.20261207 only adds the unused `macbook_tb_rtd3`
+  module). [Patch details](T1-IDLE-AND-ASPM.md).
+- Thunderbolt L1 on the root ports was once lost overnight (cause unknown, ~2.5 W).
+  Power Saver now restores it within 60 s ([details](POWER-THERMALS.md#l1-lost-overnight-2026-12-07)).
+- Do not unbind the Alpine Ridge NHI (`05:00.0`/`7b:00.0`) on a cold-booted system:
+  the host router stays inaccessible until a reboot ([details](THUNDERBOLT-POWER.md)).
 
 ### Networking and external devices
 

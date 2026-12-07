@@ -24,6 +24,10 @@ for entry in \
     '755 /usr/local/sbin/macbook-touchbar-idle' \
     '644 /etc/systemd/system/macbook-touchbar-idle.service' \
     '644 /etc/udev/rules.d/71-macbook-touchbar-idle.rules' \
+    '755 /usr/local/sbin/macbook-tb-rtd3' \
+    '644 /etc/systemd/system/macbook-tb-rtd3.service' \
+    '644 /etc/udev/rules.d/74-macbook-tb-rtd3.rules' \
+    '755 /usr/local/sbin/macbook-usbc-display-check' \
     '755 /usr/local/sbin/macbook-fan-floor' \
     '644 /etc/systemd/system/macbook-fan-floor.service' \
     '755 /usr/local/sbin/macbook-sleep-hook' \
@@ -56,7 +60,7 @@ if systemctl is-enabled --quiet tuned.service; then
         was_powersave=1
     fi
     systemctl stop tuned-ppd.service tuned.service
-    systemctl stop macbook-tb-aspm.service macbook-touchbar-idle.service 2>/dev/null || true
+    systemctl stop macbook-tb-aspm.service macbook-touchbar-idle.service macbook-tb-rtd3.service 2>/dev/null || true
     systemctl start tuned.service
     if systemctl is-enabled --quiet tuned-ppd.service; then
         # tuned-ppd can time out on D-Bus while TuneD is still applying the profile.
@@ -75,4 +79,6 @@ printf 'Installed power and thermal controls. Receipt/backups: %s\n' "$RECEIPT"
 printf 'Active TuneD profile: %s\n' "$(tuned-adm active 2>/dev/null || cat /etc/tuned/active_profile)"
 printf 'macbook-tb-aspm.service: %s (%s)\n' "$(systemctl is-active macbook-tb-aspm.service)" "$(systemctl is-enabled macbook-tb-aspm.service 2>/dev/null)"
 /usr/local/sbin/macbook-tb-aspm status || true
+printf 'macbook-tb-rtd3.service: %s\n' "$(systemctl is-active macbook-tb-rtd3.service)"
+/usr/local/sbin/macbook-tb-rtd3 status || true
 /usr/local/sbin/macbook-fan-floor status

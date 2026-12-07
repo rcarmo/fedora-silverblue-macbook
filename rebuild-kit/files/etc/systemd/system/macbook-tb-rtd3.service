@@ -1,0 +1,11 @@
+[Unit]
+Description=Power idle Alpine Ridge Thunderbolt controllers off (MacBookPro13,2, Power Saver only)
+# Started/stopped by the TuneD macbook-powersave profile ([service] plugin); intentionally
+# static (no [Install]). Stopping powers both controllers back on.
+
+[Service]
+Type=simple
+ExecCondition=/usr/bin/grep -qx MacBookPro13,2 /sys/class/dmi/id/product_name
+ExecStart=/usr/local/sbin/macbook-tb-rtd3 run
+ExecStopPost=/usr/local/sbin/macbook-tb-rtd3 on all
+TimeoutStopSec=30

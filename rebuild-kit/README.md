@@ -10,7 +10,7 @@ verification; this page is an inventory, not a second install procedure.
 
 | Driver | Version | Kernels | Verification |
 |---|---|---|---|
-| Touch Bar akmod + common | **0.1.20261110-1** | builds against installed headers | Hardware-validated on 7.2.13, 7.2.15 (F44) and 7.3.6-300.fc45 (F45): keys, Fn, idle blank, S3 |
+| Touch Bar akmod + common | **0.1.20261207-1** | builds against installed headers | Touch Bar code unchanged since 0.1.20261110 (hardware-validated on 7.2.13, 7.2.15 and 7.3.6-300.fc45: keys, Fn, idle blank, S3); adds the unused `macbook_tb_rtd3`. Booted and audited on 7.3.6-300.fc45 |
 | Audio akmod + common | **0.1.20261205-1** | **7.2.x and 7.3.x** only | Hardware-validated on 7.3.6-300.fc45. On 7.2 its compiled code is identical to 0.1.20261101, validated on 7.2.13/7.2.15 |
 
 Pick the directory for your release: **Fedora 45 → `rpms-fc45/`**, **Fedora 44 → `rpms/`**.
@@ -25,7 +25,7 @@ Fedora 44 on a 7.3 kernel is build-validated only. See the
 
 | Item | Purpose |
 |---|---|
-| `rpms/` | **Fedora 44** pairs (`.fc44`): audio 0.1.20261205 (7.2 + 7.3 trees), Touch Bar 0.1.20261110 |
+| `rpms/` | **Fedora 44** pairs (`.fc44`): audio 0.1.20261205 (7.2 + 7.3 trees), Touch Bar 0.1.20261207 |
 | `rpms-fc45/` | **Fedora 45** pairs (`.fc45`): the same versions; also used by `tools/rebase-fedora45.sh` |
 | `files/etc/firmware/macbook-wifi/` | BCM43602 board NVRAM for dual-band Wi-Fi |
 | Wi-Fi modprobe/dracut configuration | Include NVRAM and `brcmfmac-wcc` at boot |
@@ -37,7 +37,8 @@ Fedora 44 on a 7.3 kernel is build-validated only. See the
 | `files/usr/local/sbin/macbook-thunderbolt-remove-rescan` | Remove TB upstream ports before S3; rescan after resume |
 | UPower configuration | Critical battery action: power off, not suspend |
 | TuneD `ppd.conf` + `macbook-powersave` profile | Power Saver that actually caps RAPL/CPU/iGPU on this Mac; [details](../docs/POWER-THERMALS.md) |
-| `macbook-tb-aspm` + service | ASPM L1 on the six internal Alpine Ridge links; static unit started only by the Power Saver profile (+ post-resume while active) |
+| `macbook-tb-aspm` + service | ASPM L1 on the six internal Alpine Ridge links; static unit started only by the Power Saver profile; re-checks every 60 s |
+| `macbook-tb-rtd3` + service + `74-macbook-tb-rtd3.rules` | Experimental Alpine Ridge power-off; installed but **not started by any profile** ([why](../docs/THUNDERBOLT-POWER.md)) |
 | `macbook-fan-floor` + service | Stepped SMC minimum-fan floor; never manual mode; warns if the SMC reports 0 RPM |
 | `macbook-touchbar-idle` + service + udev rule | Power Saver Touch Bar 60 s idle timeout that survives T1 re-enumeration |
 | `macbook-usbc-display-check` + `72-macbook-usbc-display.rules` | USB-C DisplayPort recovery: silent controller re-init ~10 s after resume, and Billboard-triggered re-init + replug notification |

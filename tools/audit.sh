@@ -77,6 +77,12 @@ chk "cmp '$T/p2/hda/codecs/cirrus/cirrus_apple.h' '$P/sources/macbook-cs8409-0.1
 chk "cmp '$A/touchbar/t1-socw/macbook_t1_socw.c' '$P/sources/macbook-t1-touchbar-$TV/macbook_t1_socw.c'" "touchbar/t1-socw/macbook_t1_socw.c == packaged copy"
 cp -a "$P/sources/macbook-t1-touchbar-0.1.20261101" "$T/p3" && (cd "$T/p3" && patch -s -p1 < "$P/patches/0003-appletb-t1-idle-mode-off.patch")
 chk "cmp '$T/p3/apple-touchbar.c' '$P/sources/macbook-t1-touchbar-$TV/apple-touchbar.c'" "patch 0003 reproduces T1 idle fix"
+RTD3=0; [[ -f $P/sources/macbook-t1-touchbar-$TV/macbook_tb_rtd3.c ]] && RTD3=1   # touchbar >= 0.1.20261207
+if (( RTD3 )); then
+  cp -a "$P/sources/macbook-t1-touchbar-0.1.20261110" "$T/p5" && (cd "$T/p5" && patch -s -p1 < "$P/patches/0005-macbook-tb-rtd3-module.patch")
+  chk "diff -r -x PROVENANCE.md '$T/p5' '$P/sources/macbook-t1-touchbar-$TV'" "patch 0005 reproduces the macbook_tb_rtd3 addition"
+  chk "cmp '$A/thunderbolt/tb-rtd3/macbook_tb_rtd3.c' '$P/sources/macbook-t1-touchbar-$TV/macbook_tb_rtd3.c'" "thunderbolt/tb-rtd3/macbook_tb_rtd3.c == packaged copy"
+fi
 N=$P/sources/macbook-cs8409-0.1.20261205
 if [[ -d $N ]]; then  # two-tree audio package (7.2 + 7.3)
   cp -a "$P/sources/macbook-cs8409-0.1.20261101/hda/codecs/cirrus" "$T/p4" && (cd "$T/p4" && patch -s -p4 < "$P/patches/0004-cs8409-apple-jacktbl-linked-list-7.3.patch")
@@ -90,7 +96,9 @@ done
 
 echo "== B. module code fingerprints (.text-.modinfo-.rodata): staged / akmods test / live-loaded / fallback"
 declare -A FP
-for m in macbook-t1-touchbar/apple-touchbar macbook-t1-touchbar/apple-ibridge macbook-t1-touchbar/macbook_t1_socw macbook-cs8409/snd-hda-codec-cs8409; do
+MODS="macbook-t1-touchbar/apple-touchbar macbook-t1-touchbar/apple-ibridge macbook-t1-touchbar/macbook_t1_socw macbook-cs8409/snd-hda-codec-cs8409"
+(( RTD3 )) && MODS+=" macbook-t1-touchbar/macbook_tb_rtd3"
+for m in $MODS; do
   n=${m#*/}
   ostree cat "$STAGED" /usr/lib/modules/$KV/extra/$m.ko.xz > "$T/$n.staged.ko.xz" 2>/dev/null
   s=$(fp "$T/$n.staged.ko.xz"); FP[$n]=$s
@@ -141,6 +149,7 @@ done
 chk "ostree cat '$STAGED' /usr/lib/depmod.d/macbook-cs8409.conf | grep -qx 'override snd-hda-codec-cs8409 \* extra/macbook-cs8409'" "staged depmod override"
 chk "ostree cat '$STAGED' /usr/lib/modules/$KV/modules.dep | grep -q '^extra/macbook-cs8409/snd-hda-codec-cs8409.ko.xz:'" "staged modules.dep uses extra/ cs8409"
 chk "ostree cat '$STAGED' /usr/lib/modules/$KV/modules.dep | grep -q '^extra/macbook-t1-touchbar/macbook_t1_socw.ko.xz:'" "staged modules.dep knows macbook_t1_socw"
+(( RTD3 )) && chk "ostree cat '$STAGED' /usr/lib/modules/$KV/modules.dep | grep -q '^extra/macbook-t1-touchbar/macbook_tb_rtd3.ko.xz:'" "staged modules.dep knows macbook_tb_rtd3"
 chk "rpm-ostree kargs | grep -qw 'firmware_class.path=/etc/firmware/macbook-wifi'" "karg firmware_class.path (booted+staged inherit)"
 
 echo "== D. installed host files vs manifests"
@@ -172,6 +181,9 @@ chk "systemctl is-enabled macbook-usbc-runtime.service" "macbook-usbc-runtime.se
 chk "[[ \$(systemctl is-enabled macbook-tb-aspm.service 2>/dev/null) == static ]]" "macbook-tb-aspm.service static (TuneD-owned, not boot-enabled)"
 chk "systemctl is-enabled macbook-fan-floor.service" "macbook-fan-floor.service enabled"
 chk "[[ \$(systemctl is-enabled macbook-touchbar-idle.service 2>/dev/null) == static ]]" "macbook-touchbar-idle.service static (TuneD-owned)"
+chk "[[ \$(systemctl is-enabled macbook-tb-rtd3.service 2>/dev/null) == static ]]" "macbook-tb-rtd3.service static (experimental; not in any profile)"
+chk "! systemctl is-active macbook-tb-rtd3.service" "macbook-tb-rtd3.service inactive (cold-booted controllers lose their host router)"
+chk "for d in /sys/bus/pci/devices/*; do [[ \$(cat \$d/vendor)\$(cat \$d/device) == 0x80860x15d2 && ! -e \$d/driver ]] && exit 1; done; true" "every Alpine Ridge NHI bound to thunderbolt"
 TBNOW=$(cat /sys/bus/hid/drivers/apple-touchbar/*/idle_timeout 2>/dev/null | sort -u | tr '\n' ' ')
 # applesmc attributes: platform dir on <= 7.2, hwmon dir on 7.3+ (pwmN_enable: 1 manual, 2 auto)
 SMCD=$(ls -d /sys/devices/platform/applesmc.768 /sys/devices/platform/applesmc.768/hwmon/hwmon* 2>/dev/null | while read -r d; do [[ -e $d/fan1_input ]] && echo "$d"; done | head -1)
@@ -182,14 +194,21 @@ else echo "  info fans: $FANS RPM (floor $FMIN; 0 RPM at the stock floor is norm
 if [[ $(tuned-adm active 2>/dev/null) == *macbook-powersave* ]]; then
   chk "systemctl is-active macbook-touchbar-idle.service" "Power Saver: macbook-touchbar-idle.service active"
   [[ $TBNOW == "60 " ]] && ok "Power Saver: Touch Bar idle_timeout 60" || echo "  info Touch Bar idle_timeout now: $TBNOW(60 expected unless user-set)"
-  chk "systemctl is-active macbook-tb-aspm.service" "Power Saver: macbook-tb-aspm.service active"
+  chk "systemctl is-active macbook-tb-aspm.service" "Power Saver: macbook-tb-aspm.service (L1 + 60 s watch) active"
   if [[ $TARGET_KIND == staged ]]; then echo "  info Power Saver L1 is checked live after booting the staged deployment"
-  elif /usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["links"] else 1)'; then
-    chk "/usr/local/sbin/macbook-tb-aspm status" "Power Saver: internal Thunderbolt links have ASPM L1 enabled"
-  else echo "  info Thunderbolt tree absent (short-S3 limitation); L1 is re-applied when it returns"; fi
+  else
+    case $(/usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; r=json.load(sys.stdin); print("links" if r["links"] else "asleep" if r.get("asleep") else "absent")') in
+      links) chk "/usr/local/sbin/macbook-tb-aspm status" "Power Saver: internal Thunderbolt links of powered controllers have ASPM L1 enabled" ;;
+      asleep) echo "  info both Thunderbolt controllers powered off (macbook-tb-rtd3); L1 is restored with their saved state" ;;
+      *) echo "  info Thunderbolt tree absent (short-S3 limitation); L1 is re-applied when it returns" ;;
+    esac
+  fi
 else
   chk "! systemctl is-active macbook-tb-aspm.service" "not Power Saver: macbook-tb-aspm.service inactive"
   chk "! systemctl is-active macbook-touchbar-idle.service" "not Power Saver: macbook-touchbar-idle.service inactive"
+  if [[ -d /sys/module/macbook_tb_rtd3 ]]; then
+    chk "[[ \$(cat /sys/module/macbook_tb_rtd3/parameters/rp05)/\$(cat /sys/module/macbook_tb_rtd3/parameters/rp09) == 'RTBT=1 RUSB=1/RTBT=1 RUSB=1' ]]" "not Power Saver: both Thunderbolt controllers allowed to stay powered (RTPC 1)"
+  fi
   [[ $TBNOW != *"60 "* ]] && ok "not Power Saver: Touch Bar idle_timeout not left at 60 ($TBNOW)" || bad "not Power Saver: Touch Bar idle_timeout still 60"
   chk "/usr/local/sbin/macbook-tb-aspm status --json | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin)[\"any_enabled\"])'" "not Power Saver: internal Thunderbolt L1 (links + root ports) at firmware default (off)"
 fi

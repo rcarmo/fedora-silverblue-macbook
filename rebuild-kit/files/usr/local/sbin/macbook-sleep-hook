@@ -11,7 +11,9 @@
 #       ([1d] modprobe from akmod package; fallback insmod /usr/local/lib/macbook-t1-socw/$(uname -r)/).
 #       [1e] lid OPEN at suspend: disable LID0 S3 wake (its GPE 0x6F/GPD2 line, shared with
 #       EC/ADP1/BLTH, asserts right after S3 entry -> 3 s "instant wake"); lid-closed suspends unchanged.
-#       Power Saver: clear internal TB ASPM L1 (incl. root ports) before the TB removal.
+#       Power Saver: hold the Thunderbolt controllers on (macbook-tb-rtd3 powers idle ones
+#       off; the removal needs them present) and clear internal TB ASPM L1 (incl. root ports)
+#       before the TB removal; post releases the hold after the rescan and L1 re-apply.
 #       [1f] lid CLOSED at suspend: disable SPIT (keyboard/trackpad) S3 wake for that sleep;
 #       the lid (LID0) and power button still wake it. Record sleep evidence (time, lid,
 #       AC, Thunderbolt xHCI count, ACPI GPE counters) for post.
@@ -29,6 +31,7 @@
 set -u
 TAG=macbook-sleep
 TB=/usr/local/sbin/macbook-thunderbolt-remove-rescan
+RTD3=/usr/local/sbin/macbook-tb-rtd3
 STATE=/run/macbook-sleep
 DRV=/sys/bus/pci/drivers/brcmfmac
 XHC1=/sys/bus/pci/devices/0000:00:14.0
@@ -113,6 +116,9 @@ pre)
     if echo "$a" > "$DRV/unbind" 2>/dev/null; then log "pre: unbound Wi-Fi $a"
     else log "pre: WARNING could not unbind Wi-Fi $a"; fi
   done
+  # Power Saver: power idle Thunderbolt controllers back on and pause macbook-tb-rtd3 and the
+  # L1 watch until post (hold expires after 15 min if post never runs).
+  if [[ -x $RTD3 ]]; then "$RTD3" hold sleep && log "pre: Thunderbolt controllers held on: $("$RTD3" status | tr '\n' ';')"; fi
   # Power Saver only: enter S3 with firmware-default (L1 off) root ports. Linux restores the
   # root ports' saved LnkCtl on resume before the TB links retrain; post re-applies L1.
   if systemctl -q is-active macbook-tb-aspm.service 2>/dev/null && [[ -x /usr/local/sbin/macbook-tb-aspm ]]; then
@@ -152,6 +158,7 @@ post)
     if /usr/local/sbin/macbook-tb-aspm enable >/dev/null 2>&1; then log "post: re-applied Thunderbolt ASPM L1"
     else log "post: WARNING could not re-apply Thunderbolt ASPM L1"; fi
   fi
+  if [[ -x $RTD3 ]]; then "$RTD3" resumed; "$RTD3" release sleep; fi
   if [[ -f $STATE/wifi ]]; then
     while read -r a; do
       [[ -n $a && ! -e /sys/bus/pci/devices/$a/driver ]] || continue

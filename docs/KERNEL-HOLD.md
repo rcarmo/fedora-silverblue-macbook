@@ -90,3 +90,28 @@ sudo rpm-ostree override reset kernel kernel-core kernel-modules kernel-modules-
 ```
 
 Do not reset the override while the installed audio package still accepts only 7.2.x.
+
+## Locally pinned kernel-devel (since 2026-12-07)
+
+Changing any layered package makes rpm-ostree re-resolve `kernel-devel-matched`. Once the
+repositories drop the booted kernel's build (7.3.6 went from `updates` to 7.3.8 before reaching
+`updates-archive`), that fails. On 2026-12-07 the Touch Bar update therefore layered the exact
+Koji builds as local RPMs (unsigned copies with SIGMD5 identical to the installed Fedora packages;
+kept locally in `packaging/rpms/kernel-7.3.6/`):
+
+```bash
+KD=packaging/rpms/kernel-7.3.6; K=rebuild-kit/rpms-fc45
+sudo rpm-ostree uninstall akmod-macbook-t1-touchbar-0.1.20261110-1.fc45.x86_64 \
+  macbook-t1-touchbar-kmod-common-0.1.20261110-1.fc45.x86_64 kernel-devel-matched \
+  --install=$KD/kernel-devel-7.3.6-300.fc45.x86_64.rpm --install=$KD/kernel-devel-matched-7.3.6-300.fc45.x86_64.rpm \
+  --install=$K/akmod-macbook-t1-touchbar-0.1.20261207-1.fc45.x86_64.rpm \
+  --install=$K/macbook-t1-touchbar-kmod-common-0.1.20261207-1.fc45.x86_64.rpm
+```
+
+**Before the next kernel update**, return to the repository package in the same transaction
+(not yet run):
+
+```bash
+sudo rpm-ostree upgrade --uninstall=kernel-devel-7.3.6-300.fc45.x86_64 \
+  --uninstall=kernel-devel-matched-7.3.6-300.fc45.x86_64 --install=kernel-devel-matched
+```

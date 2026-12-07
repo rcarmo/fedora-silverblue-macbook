@@ -166,6 +166,285 @@ class TbAspmTests(unittest.TestCase):
         self.assertEqual(tb_aspm.main(['enable']), 0)
         self.assertEqual(self.writes, [])
 
+    def suspend_root(self, bdf):
+        power = (self.pci / bdf).resolve() / 'power'
+        power.mkdir(exist_ok=True)
+        (power / 'runtime_status').write_text('suspended\n')
+
+    def test_inaccessible_endpoint_is_skipped_not_fatal(self):
+        original = self.fake_setpci
+
+        def dead_nhi(cmd, flag, bdf, reg):
+            if bdf == '0000:05:00.0' and '=' not in reg:
+                raise subprocess.CalledProcessError(1, cmd)
+            return original(cmd, flag, bdf, reg)
+
+        with patch.object(tb_aspm, 'run', side_effect=dead_nhi):
+            summary = tb_aspm.apply_links(enable=True)
+        self.assertEqual(summary['links'], 5)
+        self.assertTrue(any('0000:05:00.0: skipped' in w for w in summary['warnings']))
+
+    def test_powered_off_tree_is_not_read_by_enable_or_status(self):
+        self.suspend_root('0000:00:1c.4')
+        reads = []
+        original = self.fake_setpci
+
+        def tracking(cmd, flag, bdf, reg):
+            reads.append(bdf)
+            return original(cmd, flag, bdf, reg)
+
+        with patch.object(tb_aspm, 'run', side_effect=tracking):
+            summary = tb_aspm.apply_links(enable=True)
+            report = tb_aspm.status_report()
+        self.assertEqual(summary['links'], 3)
+        self.assertEqual(summary['asleep'], ['0000:00:1c.4'])
+        self.assertNotIn('0000:00:1c.4', reads)
+        self.assertNotIn('0000:03:00.0', reads)
+        self.assertEqual(report['asleep'], ['0000:00:1c.4'])
+        self.assertTrue(report['all_enabled'])   # every powered link has L1
+
+    def test_disable_still_wakes_and_clears_a_powered_off_tree(self):
+        tb_aspm.apply_links(enable=True)
+        self.suspend_root('0000:00:1c.4')
+        off = tb_aspm.apply_links(enable=False)
+        self.assertEqual(off['changed'], 12)
+        self.assertEqual(self.registers['0000:00:1c.4']['CAP_EXP+10.w'] & 0x2, 0)
+
+    def test_watch_restores_lost_l1_and_reports_it(self):
+        messages = []
+        with patch.object(tb_aspm, 'log', lambda m, *a: messages.append(m)), \
+                patch.object(tb_aspm, 'held', return_value=False):
+            def lose(_):   # something clears the root-port L1 between checks
+                self.registers['0000:00:1c.4']['CAP_EXP+10.w'] &= ~0x2
+            tb_aspm.watch(interval=0, iterations=1, sleep=lose)
+        self.assertEqual(self.registers['0000:00:1c.4']['CAP_EXP+10.w'] & 0x2, 0x2)
+        self.assertTrue(any('cleared on 0000:00:1c.4; restored' in m for m in messages), messages)
+
+    def test_watch_pauses_while_held(self):
+        with patch.object(tb_aspm, 'held', return_value=True):
+            def lose(_):
+                self.registers['0000:00:1c.4']['CAP_EXP+10.w'] &= ~0x2
+            tb_aspm.watch(interval=0, iterations=1, sleep=lose)
+        self.assertEqual(self.registers['0000:00:1c.4']['CAP_EXP+10.w'] & 0x2, 0)
+
+    def test_held_ignores_stale_holds(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(tb_aspm, 'HOLD_DIR', Path(d)):
+            self.assertFalse(tb_aspm.held())
+            hold = Path(d) / 'hold.sleep'
+            hold.touch()
+            self.assertTrue(tb_aspm.held())
+            os.utime(hold, (0, 0))
+            self.assertFalse(tb_aspm.held())
+
+
+class TbRtd3Tests(unittest.TestCase):
+    """macbook-tb-rtd3 against a fake sysfs (MACBOOK_SYSFS_ROOT)."""
+    HELPER = KIT_FILES / 'usr/local/sbin/macbook-tb-rtd3'
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        r = self.root = Path(self.temp.name)
+        (r / 'sys/class/dmi/id').mkdir(parents=True)
+        (r / 'sys/class/dmi/id/product_name').write_text('MacBookPro13,2\n')
+        self.params = r / 'sys/module/macbook_tb_rtd3/parameters'
+        self.params.mkdir(parents=True)
+        (self.params / 'rp05').write_text('RTBT=1 RUSB=1\n')
+        (self.params / 'rp09').write_text('RTBT=1 RUSB=1\n')
+        (r / 'sys/bus/pci/devices').mkdir(parents=True)
+        tb = r / 'sys/bus/pci/drivers/thunderbolt'
+        tb.mkdir(parents=True)
+        (tb / 'bind').write_text('')
+        (r / 'sys/class/drm').mkdir(parents=True)
+        dev = r / 'sys/devices/pci0000:00'
+        self.rp = self.dev(dev / '0000:00:1c.4', '8086:9d14')
+        up = self.dev(self.rp / '0000:03:00.0', '8086:1578')
+        d0 = self.dev(up / '0000:04:00.0', '8086:15d3')
+        self.nhi = self.dev(d0 / '0000:05:00.0', '8086:15d2')
+        (self.nhi / 'driver').mkdir()
+        (self.nhi / 'driver/unbind').write_text('')
+        (self.nhi / 'domain0/0-0').mkdir(parents=True)
+        d2 = self.dev(up / '0000:04:02.0', '8086:15d3')
+        self.xhci = self.dev(d2 / '0000:2c:00.0', '8086:15d4')
+        for bus, prod in (('usb3', '0002'), ('usb4', '0003')):
+            u = self.xhci / bus
+            (u / 'power').mkdir(parents=True)
+            (u / 'idProduct').write_text(prod + '\n')
+            (u / 'power/control').write_text('on\n')
+        self.dev(dev / '0000:00:1d.0', '8086:9d18')   # left tree absent (short sleep)
+
+    def dev(self, path, dev_id):
+        path.mkdir(parents=True)
+        vid, did = dev_id.split(':')
+        (path / 'vendor').write_text(f'0x{vid}\n')
+        (path / 'device').write_text(f'0x{did}\n')
+        (path / 'power').mkdir()
+        (path / 'power/runtime_status').write_text('active\n')
+        (path / 'power/control').write_text('auto\n')
+        if path.name.startswith('0000:00:'):
+            (self.root / 'sys/bus/pci/devices' / path.name).symlink_to(path)
+        return path
+
+    def fresh(self, *ports):
+        run = self.root / 'run'
+        run.mkdir(exist_ok=True)
+        for p in ports or ('RP05',):
+            (run / f'fresh.{p}').touch()
+
+    def run_helper(self, *args):
+        env = {**os.environ, 'MACBOOK_SYSFS_ROOT': str(self.root), 'MACBOOK_TB_LOG': '1',
+               'MACBOOK_TB_RUN': str(self.root / 'run')}
+        res = subprocess.run(['/usr/bin/bash', str(self.HELPER), *args], env=env,
+                             capture_output=True, text=True, timeout=30)
+        return res.returncode, res.stdout + res.stderr
+
+    def test_status_reports_both_ports(self):
+        code, out = self.run_helper('status')
+        self.assertEqual(code, 0)
+        self.assertIn('RP05 root=active RTBT=1 RUSB=1 nhi=bound usb=0 tb=0 hub=on', out)
+        self.assertIn('RP09 tree incomplete', out)
+
+    def test_off_refuses_while_a_usb_device_is_attached(self):
+        self.fresh()
+        dev = self.xhci / 'usb4/4-1'
+        dev.mkdir()
+        (dev / 'idVendor').write_text('0bda\n')
+        code, out = self.run_helper('off', 'RP05')
+        self.assertEqual(code, 1)
+        self.assertIn('in use', out)
+        self.assertEqual((self.params / 'rp05').read_text(), 'RTBT=1 RUSB=1\n')
+
+    def test_off_refuses_with_a_thunderbolt_device_or_display(self):
+        self.fresh()
+        (self.nhi / 'domain0/0-1').mkdir()
+        self.assertIn('in use', self.run_helper('off', 'RP05')[1])
+        (self.nhi / 'domain0/0-1').rmdir()
+        status = self.root / 'sys/class/drm/card1-DP-1'
+        status.mkdir()
+        (status / 'status').write_text('connected\n')
+        self.assertIn('in use', self.run_helper('off', 'RP05')[1])
+
+    def test_off_clears_rtpc_releases_hub_and_nhi(self):
+        self.fresh()
+        (self.rp / 'power/runtime_status').write_text('suspended\n')   # tree suspends
+        code, out = self.run_helper('off', 'RP05')
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.params / 'rp05').read_text().strip(), '0')
+        self.assertEqual((self.xhci / 'usb4/power/control').read_text().strip(), 'auto')
+        self.assertEqual((self.xhci / 'usb3/power/control').read_text().strip(), 'on')   # USB2 hub untouched
+        self.assertEqual((self.nhi / 'driver/unbind').read_text().strip(), '0000:05:00.0')
+        self.assertEqual((self.nhi / 'power/control').read_text().strip(), 'auto')
+        self.assertIn('RP05: off', out)
+
+    def test_off_rolls_back_if_the_tree_stays_awake(self):
+        self.fresh()
+        code, out = self.run_helper('off', 'RP05')   # root stays "active" in the fake
+        self.assertEqual(code, 1)
+        self.assertIn('did not suspend', out)
+        self.assertTrue((self.root / 'run/failed.RP05').exists())   # no retry loop
+        self.assertIn('not retrying', self.run_helper('off', 'RP05')[1])
+        self.assertEqual((self.params / 'rp05').read_text().strip(), '1')
+        self.assertEqual((self.xhci / 'usb4/power/control').read_text().strip(), 'on')
+
+    def test_hold_powers_on_and_blocks_off(self):
+        import shutil
+        shutil.rmtree(self.nhi / 'driver')   # unbound, as after "off"
+        code, out = self.run_helper('hold', 'sleep')
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.params / 'rp05').read_text().strip(), '1')
+        bind = self.root / 'sys/bus/pci/drivers/thunderbolt/bind'
+        self.assertEqual(bind.read_text().strip(), '0000:05:00.0')
+        self.assertTrue((self.root / 'run/hold.sleep').exists())
+        (self.nhi / 'driver').mkdir()
+        (self.rp / 'power/runtime_status').write_text('suspended\n')
+        self.fresh()
+        self.assertIn('hold active', self.run_helper('off', 'RP05')[1])
+        self.run_helper('release', 'sleep')
+        self.assertFalse((self.root / 'run/hold.sleep').exists())
+
+    def test_hold_without_module_changes_nothing(self):
+        import shutil
+        shutil.rmtree(self.params.parent)
+        code, _ = self.run_helper('hold', 'sleep')
+        self.assertEqual(code, 0)
+        self.assertEqual((self.root / 'sys/bus/pci/drivers/thunderbolt/bind').read_text(), '')
+
+    def test_wake_is_not_blocked_by_a_long_running_holder(self):
+        # Regression: the service loop kept the lock while sleeping, so "wake" waited 30 s.
+        import shutil
+        shutil.rmtree(self.nhi / 'driver')
+        run = self.root / 'run'
+        run.mkdir(exist_ok=True)
+        holder = subprocess.Popen(['/usr/bin/bash', '-c', f'exec 9> {run}/lock; flock 9; sleep 20'])
+        self.addCleanup(holder.kill)
+        import time
+        time.sleep(0.3)
+        holder.kill(); holder.wait()   # a finished operation must release it
+        start = time.monotonic()
+        code, out = self.run_helper('wake', 'RP05')
+        self.assertEqual(code, 0, out)
+        self.assertLess(time.monotonic() - start, 10)
+        self.assertNotIn('lock timeout', out)
+        text = self.HELPER.read_text()
+        loop = text[text.index('loop() {'):text.index('\n}\n', text.index('loop() {'))]
+        self.assertNotIn('exec 9', loop)
+        self.assertIn('locked power_off', loop)
+
+    def test_cold_booted_tree_is_never_powered_off(self):
+        (self.rp / 'power/runtime_status').write_text('suspended\n')
+        code, out = self.run_helper('off', 'RP05')
+        self.assertEqual(code, 1)
+        self.assertIn('not re-initialised by a sleep', out)
+        self.assertEqual((self.params / 'rp05').read_text(), 'RTBT=1 RUSB=1\n')
+        self.assertIn('stays on', self.run_helper('status')[1])
+
+    def test_resumed_marks_complete_trees_fresh_and_clears_failures(self):
+        run = self.root / 'run'
+        run.mkdir()
+        (run / 'failed.RP05').touch()
+        code, _ = self.run_helper('resumed')
+        self.assertEqual(code, 0)
+        self.assertTrue((run / 'fresh.RP05').exists())
+        self.assertFalse((run / 'fresh.RP09').exists())   # incomplete tree
+        self.assertFalse((run / 'failed.RP05').exists())
+        hook = (KIT_FILES / 'usr/local/sbin/macbook-sleep-hook').read_text()
+        post = hook[hook.index('\npost)'):]
+        self.assertLess(post.index('"$TB" post suspend'), post.index('"$RTD3" resumed'))
+
+    def test_never_reads_pci_config_space(self):
+        text = self.HELPER.read_text()
+        self.assertNotIn('setpci', text)
+        self.assertNotIn('/config', text)
+        self.assertNotIn('lspci', text)
+
+    def test_wiring(self):
+        unit = configparser.ConfigParser(strict=False)
+        unit.optionxform = str
+        unit.read(KIT_FILES / 'etc/systemd/system/macbook-tb-rtd3.service')
+        self.assertNotIn('Install', unit.sections())
+        self.assertIn('run', unit['Service']['ExecStart'])
+        self.assertIn('on all', unit['Service']['ExecStopPost'])
+        prof = configparser.ConfigParser(strict=False)
+        prof.read(KIT_FILES / 'etc/tuned/profiles/macbook-powersave/tuned.conf')
+        # Not enabled: cold-booted controllers lost their host router (2026-12-07).
+        self.assertNotIn('service.macbook-tb-rtd3', prof['service'])
+        rule = (KIT_FILES / 'etc/udev/rules.d/74-macbook-tb-rtd3.rules').read_text()
+        self.assertIn('KERNEL=="macbook_tb_rtd3"', rule)
+        self.assertIn('ENV{MACBOOK_TB_RTD3}=="wake"', rule)
+        self.assertIn('macbook-tb-rtd3 wake $env{PORT}', rule)
+        hook = (KIT_FILES / 'usr/local/sbin/macbook-sleep-hook').read_text()
+        pre = hook[hook.index('\npre)'):hook.index('\npost)')]
+        post = hook[hook.index('\npost)'):]
+        self.assertLess(pre.index('"$RTD3" hold sleep'), pre.index('macbook-tb-aspm disable'))
+        self.assertLess(pre.index('"$RTD3" hold sleep'), pre.index('"$TB" pre suspend'))
+        self.assertLess(post.index('macbook-tb-aspm enable'), post.index('"$RTD3" release sleep'))
+        display = (KIT_FILES / 'usr/local/sbin/macbook-usbc-display-check').read_text()
+        reinit = display[display.index('reinit() {'):]
+        self.assertLess(reinit.index('hold usbc-display'), reinit.index('echo 1 > "$up/remove"'))
+        self.assertIn('release usbc-display', reinit)
+        for rel in ('rebuild-kit/install-files.sh', 'tools/install-power-thermals.sh'):
+            self.assertIn('macbook-tb-rtd3.service', (ROOT / rel).read_text())
+
 
 class FanFloorTests(unittest.TestCase):
     def setUp(self):
@@ -559,7 +838,9 @@ class TunedProfileTests(unittest.TestCase):
         after = unit['Unit'].get('After', '')
         for blocked in ('multi-user.target', 'macbook-usbc-runtime.service', 'tuned.service'):
             self.assertNotIn(blocked, after)
-        self.assertIn('disable', unit['Service']['ExecStop'])
+        self.assertIn('disable', unit['Service']['ExecStopPost'])   # after the watch loop exits
+        self.assertIn('watch', unit['Service']['ExecStart'])
+        self.assertEqual(unit['Service']['Type'], 'simple')
 
     def test_rescan_retry_reapplies_l1_only_when_service_active(self):
         helper = (KIT_FILES / 'usr/local/sbin/macbook-thunderbolt-remove-rescan').read_text()

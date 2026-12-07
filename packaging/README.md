@@ -9,7 +9,7 @@ set is covered by the installation guide, not by running build scripts on the ho
 
 | Package family | Version | Source directory |
 |---|---|---|
-| `macbook-t1-touchbar` | **0.1.20261110-1** | `sources/macbook-t1-touchbar-0.1.20261110/` |
+| `macbook-t1-touchbar` | **0.1.20261207-1** (adds `macbook_tb_rtd3`, patch 0005; other modules unchanged) | `sources/macbook-t1-touchbar-0.1.20261207/` |
 | `macbook-cs8409` | **0.1.20261205-1** (fc44 + fc45; kernels 7.2.x and 7.3.x) | `sources/macbook-cs8409-0.1.20261205/` (`hda-7.2/`, `hda-7.3/`) |
 | `macbook-cs8409` | 0.1.20261101-1 (previous, 7.2.x only; history) | `sources/macbook-cs8409-0.1.20261101/` |
 
@@ -38,6 +38,7 @@ A compiler success is not a hardware/suspend safety guarantee.
 | `patches/0002-*` | CS8409 `.probe` and resume reinitialisation |
 | `patches/0003-*` | T1 idle blanking via MODE_OFF |
 | `patches/0004-*` | CS8409 Apple jack-table helpers for the Linux 7.3 linked-list `jacktbl` |
+| `patches/0005-*` | `macbook_tb_rtd3` Alpine Ridge RTPC module ([experiment](../docs/THUNDERBOLT-POWER.md)) |
 | `tests/test-touchbar-idle.py` | Mocked worker/input regression test |
 | `logs/` | Build and deployment audit records |
 

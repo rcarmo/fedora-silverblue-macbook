@@ -15,7 +15,9 @@ This project documents one **MacBookPro13,2** installation: Fedora Silverblue **
 
 ## Power and thermals
 
-- [Power Saver & thermals](POWER-THERMALS.md) — Mac-specific TuneD profile, Power-Saver-only internal Thunderbolt L1, SMC fan floor and audit findings.
+- [Power Saver & thermals](POWER-THERMALS.md) — Mac-specific TuneD profile, Power-Saver-only internal Thunderbolt L1 (with a 60 s watch), SMC fan floor and audit findings.
+- [Architecture](ARCHITECTURE.md) — Mermaid diagrams: hardware topology, software layers, power profiles, suspend/resume, lid policy, USB-C recovery, fan floor.
+- [Thunderbolt controller power-off](THUNDERBOLT-POWER.md) — ~0.4 W experiment; not enabled (cold-boot failure).
 - [ASPM results](ASPM-RESULTS.md) — the original short L1 measurement and its limits.
 - [ASPM procedure](ASPM-EXPERIMENT.md) — the reversible A/B/A measurement tool.
 

@@ -2,7 +2,7 @@
 %global modname macbook-t1-touchbar
 %global AkmodsBuildRequires gcc make
 Name: %{modname}-kmod
-Version: 0.1.20261110
+Version: 0.1.20261207
 Release: 1%{?dist}
 Summary: Experimental T1 MacBook Touch Bar driver with ACPI freeze guard
 License: GPL-2.0-only
@@ -14,8 +14,9 @@ BuildRequires: kmodtool, gcc, make, kernel-devel, redhat-rpm-config
 
 %description
 Pinned T1 driver source at 20d65c7 with local command-result and resume fixes,
-reset-resume cache invalidation, T1 idle blanking via MODE_OFF, and the
-opt-in macbook_t1_socw T1 sleep/wake module.
+reset-resume cache invalidation, T1 idle blanking via MODE_OFF, the
+opt-in macbook_t1_socw T1 sleep/wake module, and the opt-in macbook_tb_rtd3
+Alpine Ridge runtime power-control module.
 Experimental hardware enablement; native applespi is not replaced.
 
 %package common
@@ -39,7 +40,7 @@ done
 
 %install
 for kv in %{?kernel_versions}; do
-    for module in apple-ibridge apple-touchbar macbook_t1_socw; do
+    for module in apple-ibridge apple-touchbar macbook_t1_socw macbook_tb_rtd3; do
         install -Dpm 0644 "../_kmod_build_${kv%%___*}/${module}.ko" "%{buildroot}%{kmodinstdir_prefix}/${kv%%___*}%{kmodinstdir_postfix}/${module}.ko"
     done
 done
@@ -57,6 +58,10 @@ printf 'force_drivers+=" apple_touchbar apple_ibridge "\n' > %{buildroot}%{_pref
 %{_prefix}/lib/dracut/dracut.conf.d/91-macbook-t1-touchbar.conf
 
 %changelog
+* Mon Dec 07 2026 Local hardware audit <nobody@localhost> - 0.1.20261207-1
+- Add macbook_tb_rtd3: Apple RTPC control and hotplug wake uevents for the
+  Alpine Ridge controllers (used by macbook-tb-rtd3 in Power Saver only).
+
 * Tue Nov 10 2026 Local hardware audit <nobody@localhost> - 0.1.20261110-1
 - Blank the T1 strip on idle timeout via MODE_OFF; restore on normal input.
 - Keep existing ACPI guard, suspend handling, and 300-second idle default.

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "packaging/sources/macbook-t1-touchbar-0.1.20261110/apple-touchbar.c"
+SOURCE = ROOT / "packaging/sources/macbook-t1-touchbar-0.1.20261207/apple-touchbar.c"
 source = SOURCE.read_text()
 
 

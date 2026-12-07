@@ -1,0 +1,3 @@
+# MacBookPro13,2: something was plugged into a powered-off Alpine Ridge controller. The
+# macbook_tb_rtd3 module forwards the firmware hotplug notification; power the port back on.
+ACTION=="change", SUBSYSTEM=="module", KERNEL=="macbook_tb_rtd3", ENV{MACBOOK_TB_RTD3}=="wake", ENV{PORT}=="RP05|RP09", RUN+="/usr/bin/systemd-run --no-block --quiet --collect /usr/local/sbin/macbook-tb-rtd3 wake $env{PORT}"

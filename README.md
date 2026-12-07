@@ -20,8 +20,8 @@ The Touch Bar driver builds against the installed kernel headers.
 
 | Fedora Silverblue | Kernel | Driver packages | Status |
 |---|---|---|---|
-| **45** | **7.3.x** (validated: 7.3.6-300.fc45) | `rebuild-kit/rpms-fc45/`: audio 0.1.20261205, Touch Bar 0.1.20261110 | ✅ **Hardware-validated** 2026-12-05: audio, Touch Bar, S3, USB-C, Power Saver, GNOME 51 extension |
-| 44 | 7.2.x (validated: 7.2.13, 7.2.15) | `rebuild-kit/rpms/`: audio 0.1.20261205, Touch Bar 0.1.20261110 | ✅ **Hardware-validated** Nov–Dec 2026 with audio 0.1.20261101. 0.1.20261205's 7.2 path compiles to identical code |
+| **45** | **7.3.x** (validated: 7.3.6-300.fc45) | `rebuild-kit/rpms-fc45/`: audio 0.1.20261205, Touch Bar 0.1.20261207 | ✅ **Hardware-validated** 2026-12-05: audio, Touch Bar, S3, USB-C, Power Saver, GNOME 51 extension (Touch Bar 0.1.20261207 booted and audited 2026-12-07) |
+| 44 | 7.2.x (validated: 7.2.13, 7.2.15) | `rebuild-kit/rpms/`: audio 0.1.20261205, Touch Bar 0.1.20261207 | ✅ **Hardware-validated** Nov–Dec 2026 with audio 0.1.20261101 and Touch Bar 0.1.20261110. 0.1.20261205's 7.2 path compiles to identical code; Touch Bar 0.1.20261207 adds only an unused module (build-validated on 7.2.13/7.2.15) |
 | 44 | 7.3.x (current F44 default, e.g. 7.3.6-200.fc44) | `rebuild-kit/rpms/` (same as above) | ⚠️ **Build-validated only.** Same driver source as the validated F45 build; not hardware-tested on F44's kernel build |
 | 46+ / any | **7.4 or newer** | – | ❌ **Unsupported.** The audio package rejects 7.4+ until a new HDA tree is reviewed. [Hold the kernel](docs/KERNEL-HOLD.md) or wait for a port |
 | 43 or older | 7.1 or older | – | ❌ Not supported by these packages |
@@ -48,6 +48,7 @@ Moving an existing install between releases: [Fedora 45 rebase](docs/FEDORA-45.m
 | Move an existing install to Fedora 45 | [Fedora 45 readiness and rebase](docs/FEDORA-45.md) |
 | Understand suspend/resume | [Sleep guide](docs/SLEEP.md) |
 | Make Power Saver effective / keep it cool | [Power Saver & thermals](docs/POWER-THERMALS.md) |
+| See how the hardware and scripts fit together | [Architecture diagrams](docs/ARCHITECTURE.md) |
 | Control LG UltraFine brightness in GNOME | [Quick Settings extension + CLI](docs/LG-BRIGHTNESS.md) |
 | See the latest verified state | [Current status](PROGRESS.md) |
 | Rebuild the drivers | [Packaging guide](packaging/README.md) |
@@ -67,7 +68,7 @@ Last verified **2026-12-05** on Fedora 45 / kernel 7.3.6-300.fc45:
 | Wi-Fi (BCM43602) | Working, 2.4 + 5 GHz | Board NVRAM required; **no WPA3-Personal** (firmware); 5 GHz verified on F44 |
 | Deep suspend (S3) | Working on battery | On AC the SMC wakes S3 within seconds, so a closed lid on AC only locks ([details](docs/SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026)) |
 | USB-C / Thunderbolt | Working on both sides | LG UltraFine picture, USB and brightness; DP loss after resume is handled automatically ([details](docs/SLEEP.md#usb-c-display-and-the-closed-lid-wake-loop-dec-2026)). Docks not validated |
-| Power Saver | Working | Mac-specific TuneD profile (RAPL 10/15 W, CPU/iGPU caps), Thunderbolt L1, Touch Bar 60 s |
+| Power Saver | Working | Mac-specific TuneD profile (RAPL 10/15 W, CPU/iGPU caps), Thunderbolt L1 with a 60 s watch, Touch Bar 60 s |
 | Fans | Working | Stock SMC control plus a stepped minimum-speed floor; never manual mode |
 | Camera | Working in Firefox | GNOME Camera crashed on F44; not re-tested on F45 |
 | Bluetooth | Pairing untested | Controller detected |

@@ -36,7 +36,7 @@ Other contributors on the reference machine:
 |---|---|
 | `/etc/tuned/ppd.conf` | Maps PPD `power-saver` → `macbook-powersave` (Balanced/Performance unchanged) |
 | `/etc/tuned/profiles/macbook-powersave/tuned.conf` | Includes `powersave`; adds `max_perf_pct=55`, RAPL **PL1 10 W / PL2 15 W**, iGPU max **650 MHz**, HDA timeout 5 s, and starts `macbook-tb-aspm.service` and `macbook-touchbar-idle.service` |
-| `/usr/local/sbin/macbook-tb-aspm` + `macbook-tb-aspm.service` | Sets LnkCtl L1 on the **six internal** Alpine Ridge links only; masked RMW with readback. Static unit (not boot-enabled): **only the Power Saver profile starts it** |
+| `/usr/local/sbin/macbook-tb-aspm` + `macbook-tb-aspm.service` | Sets LnkCtl L1 on the **six internal** Alpine Ridge links only; masked RMW with readback. Static unit (not boot-enabled): **only the Power Saver profile starts it**. Since 2026-12-07 it runs `watch`: it re-checks every 60 s and restores L1 if it was cleared (logged as a warning) |
 | `macbook-sleep-hook` | Pre: clears TB L1, including root ports, before the Thunderbolt trees are removed. Post: re-applies it after the rescan. Power Saver only |
 | `/usr/local/sbin/macbook-touchbar-idle` + `macbook-touchbar-idle.service` + `71-macbook-touchbar-idle.rules` | 60 s Touch Bar idle timeout in Power Saver. A udev rule re-applies it when the T1 re-enumerates, which happens on every resume |
 | `/usr/local/sbin/macbook-fan-floor` + `macbook-fan-floor.service` | Raises SMC `fan*_min` in steps from skin/fin/CPU sensors (all modes) |
@@ -102,6 +102,20 @@ Undo:
 Do not start `macbook-tb-aspm` by hand in Balanced. If TuneD later applies
 Power Saver while it is running, it records "running" as the baseline, and L1
 would stay on after you leave Power Saver. To recover, run the installer again.
+
+## L1 lost overnight (2026-12-07)
+
+The machine felt warm in Power Saver. L1 had silently dropped off both **root-port** links
+after a resume, while the internal links kept it. As a result, the CPU package never went deeper than
+PC3: package **5.8 W**, battery ~15 W. After re-applying L1, the package used **2.6–3.2 W**
+and reached PC6/PC7 16–21% of the time. The cause is unknown (not TuneD, the sleep hook, a rescan or
+kernel ASPM, which is FADT-disabled), so the unit now runs a 60-second watch
+that restores L1 and logs `watch: L1 had been cleared on ...`.
+
+Remaining limits: the panel has no PSR (the display engine reaches DC5, not DC6), so
+PC8+ is out of reach with the screen on. FBC is off (unsupported pixel format).
+Powering the idle Alpine Ridge chips off saves another ~0.4 W but is
+[not safe yet](THUNDERBOLT-POWER.md).
 
 ## Measured on the reference machine (2026-12-04, battery, same workload)
 

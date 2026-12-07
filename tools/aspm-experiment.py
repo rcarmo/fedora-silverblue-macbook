@@ -245,8 +245,8 @@ def preflight(args):
         raise RuntimeError('Confirm --touchbar-tested --unplugged --saved-work '
                            '--native-control-unavailable after reading the protocol')
     version = run('/usr/bin/rpm', '-q', '--qf', '%{VERSION}', 'akmod-macbook-t1-touchbar')
-    if version != '0.1.20261110':
-        raise RuntimeError('Reboot into Touch Bar 0.1.20261110 and test it before an ASPM trial')
+    if version < '0.1.20261110':   # date-stamped versions compare as strings
+        raise RuntimeError('Reboot into Touch Bar 0.1.20261110 or newer and test it before an ASPM trial')
     battery()
 
 
