@@ -81,3 +81,8 @@ Lost root-port Thunderbolt L1 kept the package at PC3 (~3 W extra); a 60-second 
 now restores it. An Alpine Ridge power-off experiment (~0.4 W) is documented but not
 enabled. [Power Saver](POWER-THERMALS.md#l1-lost-overnight-2026-12-07) ·
 [Thunderbolt power-off](THUNDERBOLT-POWER.md).
+
+## 2026-12-07 — Safe updates
+
+Added `tools/upgrade.sh` and a `kernel-core >= 7.4` conflict in both driver packages (Release 2);
+upgraded to 45.20261207.0 / 7.3.8 with it. [Updating](UPDATES.md).

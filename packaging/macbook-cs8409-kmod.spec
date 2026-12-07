@@ -3,7 +3,7 @@
 %global AkmodsBuildRequires gcc make
 Name: %{modname}-kmod
 Version: 0.1.20261205
-Release: 1%{?dist}
+Release: 2%{?dist}
 Summary: Experimental Apple CS8409 audio driver for MacBookPro13,2
 License: GPL-2.0-only AND GPL-2.0-or-later
 URL: https://github.com/davidjo/snd_hda_macbookpro
@@ -22,6 +22,9 @@ behavior remain experimental.
 %package common
 Summary: Apple CS8409 module precedence and provenance
 Provides: %{modname}-kmod-common = %{version}-%{release}
+# Block OS updates that bring a kernel these drivers have not been reviewed for: kmodtool's
+# akmod %posttrans ignores build failures, so a 7.4 deployment would boot without them.
+Conflicts: kernel-core >= 7.4
 
 %description common
 Selects the packaged Apple codec module without overwriting Fedora's stock codec.
@@ -58,6 +61,10 @@ printf 'add_drivers+=" snd_hda_codec_cs8409 "\n' > %{buildroot}%{_prefix}/lib/dr
 %{_prefix}/lib/dracut/dracut.conf.d/92-macbook-cs8409.conf
 
 %changelog
+* Mon Dec 07 2026 Local hardware audit <nobody@localhost> - 0.1.20261205-2
+- common: Conflicts kernel-core >= 7.4 so an unreviewed kernel series blocks the OS
+  update instead of booting without the driver. No source change.
+
 * Sat Dec 05 2026 Local hardware audit <nobody@localhost> - 0.1.20261205-1
 - Add Linux 7.3.6 HDA tree (hda-7.3) selected for 7.3.x kernels (Fedora 44 updates, Fedora 45).
 - Port Apple jack-table helpers to the 7.3 linked-list jacktbl; 7.2 code path unchanged.

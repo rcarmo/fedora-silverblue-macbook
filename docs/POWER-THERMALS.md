@@ -113,7 +113,14 @@ kernel ASPM, which is FADT-disabled), so the unit now runs a 60-second watch
 that restores L1 and logs `watch: L1 had been cleared on ...`.
 
 Remaining limits: the panel has no PSR (the display engine reaches DC5, not DC6), so
-PC8+ is out of reach with the screen on. FBC is off (unsupported pixel format).
+PC8+ is out of reach with the screen on. FBC is off because GNOME 51 scans out 10-bit `XR30`,
+which Skylake FBC cannot compress; a `<maxbpc>8</maxbpc>` monitor setting did not change it.
+
+**Video:** YouTube serves AV1, which Skylake cannot decode in hardware: software decode pinned
+the CPU at the 10 W cap (94% busy). With `media.av1.enabled=false` and
+`media.mediasource.vp9.enabled=false` in the browser's `user.js` (VA-API already enabled),
+YouTube serves H.264, decoded by the GPU via `iHD`: the decoder went from 131% to ~5–10% CPU
+and the package from 10.0 W to 8.4 W (windowed; fullscreen lets Mutter scan the video out directly).
 Powering the idle Alpine Ridge chips off saves another ~0.4 W but is
 [not safe yet](THUNDERBOLT-POWER.md).
 

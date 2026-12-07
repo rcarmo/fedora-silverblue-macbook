@@ -8,10 +8,10 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
 
 | Component | Reference state |
 |---|---|
-| OS / kernel | **Fedora Silverblue 45.20261205.0 / 7.3.6-300.fc45**, GNOME 51.1 |
+| OS / kernel | **Fedora Silverblue 45.20261207.0 / 7.3.8-300.fc45**, GNOME 51.1 |
 | Fallback | Pinned F44 44.20261205.0 / 7.2.15 (`82b8ac130bcc`) |
-| Touch Bar packages | **0.1.20261207-1.fc45** (adds the unused `macbook_tb_rtd3`) |
-| Audio packages | **0.1.20261205-1.fc45** (7.2.x + 7.3.x trees; 7.3 in use) |
+| Touch Bar packages | **0.1.20261207-2.fc45** (adds the unused `macbook_tb_rtd3`; blocks kernels ≥ 7.4) |
+| Audio packages | **0.1.20261205-2.fc45** (7.2.x + 7.3.x trees; 7.3 in use; blocks kernels ≥ 7.4) |
 | Configuration | [Rebuild kit](rebuild-kit/README.md): sleep hooks, Wi-Fi NVRAM, USB-C, Power Saver profile, fan floor |
 | Wi-Fi firmware lookup | `firmware_class.path=/etc/firmware/macbook-wifi` |
 | Power Saver | `macbook-powersave`: RAPL 10/15 W, CPU 55%, iGPU 650 MHz, internal TB L1 (60 s watch), Touch Bar 60 s |
@@ -27,8 +27,9 @@ Warm in Power Saver: root-port TB L1 had been lost (package 5.8 W, stuck at PC3)
 to 2.6–3.2 W. `macbook-tb-aspm` now re-checks L1 every 60 s. Powering idle Alpine Ridge
 chips off saved ~0.4 W but broke cold-booted controllers, so it is not enabled
 ([details](docs/THUNDERBOLT-POWER.md)). Touch Bar 0.1.20261207 booted; audit 0 failures.
-`kernel-devel(-matched)` 7.3.6 is now layered as local RPMs; swap back before the next kernel
-update ([how](docs/KERNEL-HOLD.md#locally-pinned-kernel-devel-since-2026-12-07)).
+Updates: `tools/upgrade.sh` staged 45.20261207.0 / 7.3.8, unpinned kernel-devel and installed Release 2
+drivers whose `-common` packages block unreviewed 7.4 kernels; booted audit 0 failures
+([updating](docs/UPDATES.md)). Video: H.264 via VA-API instead of AV1 in software (10.0 → 8.4 W).
 
 ## External display after sleep — 2026-12-06
 

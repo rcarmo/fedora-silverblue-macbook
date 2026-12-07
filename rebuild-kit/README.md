@@ -10,8 +10,8 @@ verification; this page is an inventory, not a second install procedure.
 
 | Driver | Version | Kernels | Verification |
 |---|---|---|---|
-| Touch Bar akmod + common | **0.1.20261207-1** | builds against installed headers | Touch Bar code unchanged since 0.1.20261110 (hardware-validated on 7.2.13, 7.2.15 and 7.3.6-300.fc45: keys, Fn, idle blank, S3); adds the unused `macbook_tb_rtd3`. Booted and audited on 7.3.6-300.fc45 |
-| Audio akmod + common | **0.1.20261205-1** | **7.2.x and 7.3.x** only | Hardware-validated on 7.3.6-300.fc45. On 7.2 its compiled code is identical to 0.1.20261101, validated on 7.2.13/7.2.15 |
+| Touch Bar akmod + common | **0.1.20261207-2** | builds against installed headers | Touch Bar code unchanged since 0.1.20261110 (hardware-validated on 7.2.13, 7.2.15 and 7.3.6-300.fc45: keys, Fn, idle blank, S3); adds the unused `macbook_tb_rtd3`. Booted and audited on 7.3.6-300.fc45 |
+| Audio akmod + common | **0.1.20261205-2** | **7.2.x and 7.3.x** only | Hardware-validated on 7.3.6-300.fc45. On 7.2 its compiled code is identical to 0.1.20261101, validated on 7.2.13/7.2.15 |
 
 Pick the directory for your release: **Fedora 45 → `rpms-fc45/`**, **Fedora 44 → `rpms/`**.
 Fedora 44 on a 7.3 kernel is build-validated only. See the

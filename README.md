@@ -20,7 +20,7 @@ The Touch Bar driver builds against the installed kernel headers.
 
 | Fedora Silverblue | Kernel | Driver packages | Status |
 |---|---|---|---|
-| **45** | **7.3.x** (validated: 7.3.6-300.fc45) | `rebuild-kit/rpms-fc45/`: audio 0.1.20261205, Touch Bar 0.1.20261207 | ✅ **Hardware-validated** 2026-12-05: audio, Touch Bar, S3, USB-C, Power Saver, GNOME 51 extension (Touch Bar 0.1.20261207 booted and audited 2026-12-07) |
+| **45** | **7.3.x** (validated: 7.3.6-300.fc45, 7.3.8-300.fc45) | `rebuild-kit/rpms-fc45/`: audio 0.1.20261205, Touch Bar 0.1.20261207 | ✅ **Hardware-validated** 2026-12-05: audio, Touch Bar, S3, USB-C, Power Saver, GNOME 51 extension (Touch Bar 0.1.20261207 booted and audited 2026-12-07) |
 | 44 | 7.2.x (validated: 7.2.13, 7.2.15) | `rebuild-kit/rpms/`: audio 0.1.20261205, Touch Bar 0.1.20261207 | ✅ **Hardware-validated** Nov–Dec 2026 with audio 0.1.20261101 and Touch Bar 0.1.20261110. 0.1.20261205's 7.2 path compiles to identical code; Touch Bar 0.1.20261207 adds only an unused module (build-validated on 7.2.13/7.2.15) |
 | 44 | 7.3.x (current F44 default, e.g. 7.3.6-200.fc44) | `rebuild-kit/rpms/` (same as above) | ⚠️ **Build-validated only.** Same driver source as the validated F45 build; not hardware-tested on F44's kernel build |
 | 46+ / any | **7.4 or newer** | – | ❌ **Unsupported.** The audio package rejects 7.4+ until a new HDA tree is reviewed. [Hold the kernel](docs/KERNEL-HOLD.md) or wait for a port |
@@ -49,6 +49,7 @@ Moving an existing install between releases: [Fedora 45 rebase](docs/FEDORA-45.m
 | Understand suspend/resume | [Sleep guide](docs/SLEEP.md) |
 | Make Power Saver effective / keep it cool | [Power Saver & thermals](docs/POWER-THERMALS.md) |
 | See how the hardware and scripts fit together | [Architecture diagrams](docs/ARCHITECTURE.md) |
+| Install OS updates safely | [Updating the system](docs/UPDATES.md) |
 | Control LG UltraFine brightness in GNOME | [Quick Settings extension + CLI](docs/LG-BRIGHTNESS.md) |
 | See the latest verified state | [Current status](PROGRESS.md) |
 | Rebuild the drivers | [Packaging guide](packaging/README.md) |

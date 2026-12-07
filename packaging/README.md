@@ -9,11 +9,13 @@ set is covered by the installation guide, not by running build scripts on the ho
 
 | Package family | Version | Source directory |
 |---|---|---|
-| `macbook-t1-touchbar` | **0.1.20261207-1** (adds `macbook_tb_rtd3`, patch 0005; other modules unchanged) | `sources/macbook-t1-touchbar-0.1.20261207/` |
-| `macbook-cs8409` | **0.1.20261205-1** (fc44 + fc45; kernels 7.2.x and 7.3.x) | `sources/macbook-cs8409-0.1.20261205/` (`hda-7.2/`, `hda-7.3/`) |
+| `macbook-t1-touchbar` | **0.1.20261207-2** (adds `macbook_tb_rtd3`, patch 0005; other modules unchanged) | `sources/macbook-t1-touchbar-0.1.20261207/` |
+| `macbook-cs8409` | **0.1.20261205-2** (fc44 + fc45; kernels 7.2.x and 7.3.x) | `sources/macbook-cs8409-0.1.20261205/` (`hda-7.2/`, `hda-7.3/`) |
 | `macbook-cs8409` | 0.1.20261101-1 (previous, 7.2.x only; history) | `sources/macbook-cs8409-0.1.20261101/` |
 
-Each driver is installed as an **akmod + common** pair; update that pair together.
+Each driver is installed as an **akmod + common** pair; update that pair together. Since Release 2
+both `-common` packages carry `Conflicts: kernel-core >= 7.4` ([why](../docs/UPDATES.md)); raise it only
+after reviewing a new kernel series.
 The current RPMs are published in [the rebuild kit](../rebuild-kit/README.md).
 The reference boot passed the consistency audit and attended deep S3. Touch Bar
 idle blanking and Fn/input behavior also passed. [Patch details](../docs/T1-IDLE-AND-ASPM.md).

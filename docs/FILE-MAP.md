@@ -35,6 +35,7 @@ Run from the checkout; read each guide's prerequisites before privileged use.
 | `thunderbolt/tb-rtd3/` | Canonical `macbook_tb_rtd3` module source (packaged in Touch Bar 0.1.20261207) |
 | `rebuild-kit/files/usr/local/sbin/macbook-lid-unplug` | Suspends if the charger is removed with the lid closed (`73-macbook-lid-unplug.rules`); pairs with `logind.conf.d/50-macbook-lid-ac.conf` (lock on AC) |
 | `rebuild-kit/files/usr/local/sbin/macbook-touchbar-idle` | Power Saver Touch Bar timeout helper (`apply`/`restore`/`sync`), driven by TuneD and udev |
+| `tools/upgrade.sh` | Stage an OS update safely: kernel-series gate, kernel-devel unpinning, kit driver swap, staged audit; never reboots; [guide](UPDATES.md) |
 | `tools/rebase-fedora45.sh` | Preflight (`--check`) and staged Fedora 45 rebase that swaps in the fc45 driver RPMs; never reboots; [guide](FEDORA-45.md) |
 | `tools/install-power-thermals.sh` | Install Power Saver profile (with Power-Saver-only internal TB ASPM L1) and enable fan floor; [guide](POWER-THERMALS.md) |
 | `rebuild-kit/files/usr/local/bin/lg-brightness` | Canonical LG brightness CLI/GTK4 fallback; [guide](LG-BRIGHTNESS.md) |

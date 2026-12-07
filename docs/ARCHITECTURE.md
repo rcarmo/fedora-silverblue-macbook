@@ -65,6 +65,7 @@ flowchart TB
     S3["run-s3-test.sh"]
     TRACE["wake-trace.sh"]
     REBASE["rebase-fedora45.sh"]
+    UPG["upgrade.sh"]
   end
   SLEEP --> TBRS
   SLEEP -->|"SOCW 0/1"| TBPKG

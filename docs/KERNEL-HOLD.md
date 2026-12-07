@@ -108,8 +108,8 @@ sudo rpm-ostree uninstall akmod-macbook-t1-touchbar-0.1.20261110-1.fc45.x86_64 \
   --install=$K/macbook-t1-touchbar-kmod-common-0.1.20261207-1.fc45.x86_64.rpm
 ```
 
-**Before the next kernel update**, return to the repository package in the same transaction
-(not yet run):
+**Resolved 2026-12-07:** `tools/upgrade.sh` returned to the repository package while upgrading to
+7.3.8 ([updating](UPDATES.md)). The equivalent manual command:
 
 ```bash
 sudo rpm-ostree upgrade --uninstall=kernel-devel-7.3.6-300.fc45.x86_64 \

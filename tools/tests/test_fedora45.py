@@ -9,6 +9,11 @@ ROOT = Path(__file__).resolve().parents[2]
 PKG = ROOT / 'packaging'
 
 
+def spec_release(package):
+    text = (ROOT / 'packaging' / f'{package}-kmod.spec').read_text()
+    return re.search(r'^Release:\s*(\d+)', text, re.M).group(1)
+
+
 def spec_version(name):
     text = (PKG / f'{name}-kmod.spec').read_text()
     return re.search(r'^Version:\s*(\S+)', text, re.M).group(1)
@@ -43,11 +48,12 @@ class Fedora45ReadinessTests(unittest.TestCase):
     def test_fc45_kit_matches_spec_versions(self):
         names = sorted(p.name for p in (ROOT / 'rebuild-kit/rpms-fc45').glob('*.rpm'))
         av, tv = spec_version('macbook-cs8409'), spec_version('macbook-t1-touchbar')
+        ar, tr = spec_release('macbook-cs8409'), spec_release('macbook-t1-touchbar')
         self.assertEqual(names, sorted([
-            f'akmod-macbook-cs8409-{av}-1.fc45.x86_64.rpm',
-            f'macbook-cs8409-kmod-common-{av}-1.fc45.x86_64.rpm',
-            f'akmod-macbook-t1-touchbar-{tv}-1.fc45.x86_64.rpm',
-            f'macbook-t1-touchbar-kmod-common-{tv}-1.fc45.x86_64.rpm',
+            f'akmod-macbook-cs8409-{av}-{ar}.fc45.x86_64.rpm',
+            f'macbook-cs8409-kmod-common-{av}-{ar}.fc45.x86_64.rpm',
+            f'akmod-macbook-t1-touchbar-{tv}-{tr}.fc45.x86_64.rpm',
+            f'macbook-t1-touchbar-kmod-common-{tv}-{tr}.fc45.x86_64.rpm',
         ]))
 
     def test_rebase_script_never_reboots_and_has_check_mode(self):
@@ -78,3 +84,26 @@ class Fedora45ReadinessTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class UpgradeSafetyTests(unittest.TestCase):
+    """tools/upgrade.sh and the driver packages' kernel-series guard."""
+
+    def test_driver_common_packages_block_unreviewed_kernels(self):
+        for spec in ('macbook-cs8409-kmod.spec', 'macbook-t1-touchbar-kmod.spec'):
+            text = (ROOT / 'packaging' / spec).read_text()
+            common = text[text.index('%package common'):text.index('%description common')]
+            self.assertIn('Conflicts: kernel-core >= 7.4', common, spec)
+
+    def test_upgrade_gate_and_unpinning(self):
+        import re
+        script = (ROOT / 'tools/upgrade.sh').read_text()
+        gate = re.search(r"SUPPORTED='([^']+)'", script).group(1)
+        for ok in ('7.2.15-200.fc44', '7.3.8-300.fc45'):
+            self.assertRegex(ok, gate)
+        for bad in ('7.4.1-300.fc45', '8.0.0-100.fc46', '7.30.1'):
+            self.assertNotRegex(bad, gate)
+        self.assertIn('kernel-devel-matched-', script)
+        self.assertIn('--install=kernel-devel-matched', script)
+        self.assertIn('tools/audit.sh', script)
+        self.assertNotRegex(script, r'(?m)^[^#]*\b(systemctl reboot|reboot)\b(?!.*")')

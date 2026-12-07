@@ -6,8 +6,8 @@ export PATH=/usr/sbin:/usr/bin LC_ALL=C
 A=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 P=$A/packaging
 # Driver versions + dist tag are read from the audited deployment (below); these are fallbacks.
-TV=0.1.20261110
-AV=0.1.20261101
+TV=0.1.20261110 TR=1
+AV=0.1.20261101 AR=1
 DIST=fc44
 # Directory holding a given RPM file: local build archive first, then the release kit.
 rpm_dir() { local f=$1 d
@@ -42,8 +42,8 @@ dd=json.load(sys.stdin)["deployments"]; d=([x for x in dd if x.get("staged")] or
 print(" ".join(sorted(d.get("requested-local-packages",[]))))')
 for n in $LOCAL; do
   case $n in
-    akmod-macbook-t1-touchbar-*) v=${n#akmod-macbook-t1-touchbar-}; TV=${v%%-*}; r=${v#*-}; r=${r%.x86_64}; DIST=${r#*.} ;;
-    akmod-macbook-cs8409-*)      v=${n#akmod-macbook-cs8409-};      AV=${v%%-*} ;;
+    akmod-macbook-t1-touchbar-*) v=${n#akmod-macbook-t1-touchbar-}; TV=${v%%-*}; r=${v#*-}; r=${r%.x86_64}; DIST=${r#*.}; TR=${r%%.*} ;;
+    akmod-macbook-cs8409-*)      v=${n#akmod-macbook-cs8409-};      AV=${v%%-*}; r=${v#*-}; AR=${r%%.*} ;;
   esac
 done
 echo "Auditing $TARGET_KIND deployment ${STAGED:0:12} (kernel $KV, $DIST; touchbar $TV, audio $AV)"
@@ -55,17 +55,18 @@ esac
 
 echo "== A. sources / patches / tarballs / specs / SRPMs"
 for pkg in macbook-t1-touchbar macbook-cs8409; do
-  ver=$AV; [[ $pkg == macbook-t1-touchbar ]] && ver=$TV
-  RPMDIR=$(rpm_dir "akmod-$pkg-$ver-1.$DIST.x86_64.rpm" "$ver")
+  ver=$AV rel=$AR; [[ $pkg == macbook-t1-touchbar ]] && ver=$TV rel=$TR
+  RPMDIR=$(rpm_dir "akmod-$pkg-$ver-$rel.$DIST.x86_64.rpm" "$ver")
   old=$P/sources/$pkg-0.1.20261031 new=$P/sources/$pkg-$ver
   mkdir -p "$T/tar-$pkg"; tar -xzf "$P/tarballs/$pkg-$ver.tar.gz" -C "$T/tar-$pkg"
   chk "diff -r '$new' '$T/tar-$pkg/$pkg-$ver'" "$pkg: local tarball == source dir"
   echo "       changed files vs 0.1.20261031: $(diff -rq "$old" "$new" | sed -E "s#$P/sources/##g; s#Files ([^ ]+) and [^ ]+ differ#\1#; s#Only in ([^:]+): #+\1/#" | tr '\n' ' ')"
   # SRPM embedded in the akmod RPM that rpm-ostree layered
-  mkdir -p "$T/akmod-$pkg" && (cd "$T/akmod-$pkg" && rpm2cpio "$RPMDIR/akmod-$pkg-$ver-1.$DIST.x86_64.rpm" | cpio -idm --quiet)
+  mkdir -p "$T/akmod-$pkg" && (cd "$T/akmod-$pkg" && rpm2cpio "$RPMDIR/akmod-$pkg-$ver-$rel.$DIST.x86_64.rpm" | cpio -idm --quiet)
   srpm=$(ls "$T/akmod-$pkg"/usr/src/akmods/*.src.rpm)
   mkdir -p "$T/srpm-$pkg" && (cd "$T/srpm-$pkg" && rpm2cpio "$srpm" | cpio -idm --quiet)
-  chk "[[ \$(basename '$srpm') == $pkg-kmod-$ver-1.$DIST.src.rpm ]]" "$pkg: akmod embeds SRPM $(basename "$srpm")"
+  chk "[[ \$(basename '$srpm') == $pkg-kmod-$ver-$rel.$DIST.src.rpm ]]" "$pkg: akmod embeds SRPM $(basename "$srpm")"
+  chk "rpm -qp --conflicts '$RPMDIR/$pkg-kmod-common-$ver-$rel.$DIST.x86_64.rpm' | grep -q 'kernel-core >= 7.4'" "$pkg: common package blocks unreviewed 7.4 kernels"
   chk "cmp '$T/srpm-$pkg/$pkg-$ver.tar.gz' '$P/tarballs/$pkg-$ver.tar.gz'" "$pkg: SRPM tarball == local tarball"
     spec=$P/$pkg-kmod.spec; [[ -f $P/superseded/$pkg-kmod-$ver.spec ]] && spec=$P/superseded/$pkg-kmod-$ver.spec
   chk "cmp '$T/srpm-$pkg/$pkg-kmod.spec' '$spec'" "$pkg: SRPM spec == ${spec#$A/}"

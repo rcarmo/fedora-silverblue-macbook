@@ -3,7 +3,7 @@
 %global AkmodsBuildRequires gcc make
 Name: %{modname}-kmod
 Version: 0.1.20261207
-Release: 1%{?dist}
+Release: 2%{?dist}
 Summary: Experimental T1 MacBook Touch Bar driver with ACPI freeze guard
 License: GPL-2.0-only
 URL: https://github.com/AJ-dev-i60/t1-touchbar
@@ -22,6 +22,9 @@ Experimental hardware enablement; native applespi is not replaced.
 %package common
 Summary: T1 Touch Bar boot configuration and source provenance
 Provides: %{modname}-kmod-common = %{version}-%{release}
+# Block OS updates that bring a kernel these drivers have not been reviewed for: kmodtool's
+# akmod %posttrans ignores build failures, so a 7.4 deployment would boot without them.
+Conflicts: kernel-core >= 7.4
 
 %description common
 Keeps skip_acpi_power=1 and includes drivers for early boot without resetting USB.
@@ -58,6 +61,9 @@ printf 'force_drivers+=" apple_touchbar apple_ibridge "\n' > %{buildroot}%{_pref
 %{_prefix}/lib/dracut/dracut.conf.d/91-macbook-t1-touchbar.conf
 
 %changelog
+* Mon Dec 07 2026 Local hardware audit <nobody@localhost> - 0.1.20261207-2
+- common: Conflicts kernel-core >= 7.4 (build-validated through 7.3.x). No source change.
+
 * Mon Dec 07 2026 Local hardware audit <nobody@localhost> - 0.1.20261207-1
 - Add macbook_tb_rtd3: Apple RTPC control and hotplug wake uevents for the
   Alpine Ridge controllers (used by macbook-tb-rtd3 in Power Saver only).
