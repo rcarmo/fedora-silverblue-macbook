@@ -31,6 +31,7 @@ Run from the checkout; read each guide's prerequisites before privileged use.
 | `tools/tests/` | Hardware-free ASPM, power/thermal, LG brightness and maintained-documentation tests |
 | `tools/install-lg-brightness.sh` | Install only the LG command, launcher and seat-access rule |
 | `rebuild-kit/files/usr/local/sbin/macbook-usbc-display-check` | USB-C DP alt-mode recovery (`resume` mode from the sleep hook; Billboard mode from udev) |
+| `rebuild-kit/files/usr/local/sbin/macbook-wifi-btcoex` | Wi-Fi/Bluetooth coexistence `btc_mode=3` via brcmfmac vendor DCMD; started by `macbook-wifi-btcoex.service` from NetworkManager dispatcher `50-macbook-wifi-btcoex` ([why](BLUETOOTH.md)) |
 | `rebuild-kit/files/usr/local/sbin/macbook-tb-rtd3` | Experimental Alpine Ridge power-off helper + unit + udev rule; **not enabled** ([why](THUNDERBOLT-POWER.md)) |
 | `thunderbolt/tb-rtd3/` | Canonical `macbook_tb_rtd3` module source (packaged in Touch Bar 0.1.20261207) |
 | `rebuild-kit/files/usr/local/sbin/macbook-lid-unplug` | Suspends if the charger is removed with the lid closed (`73-macbook-lid-unplug.rules`); pairs with `logind.conf.d/50-macbook-lid-ac.conf` (lock on AC) |

@@ -21,6 +21,12 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
   speakers, microphone, Touch Bar, deep S3 (battery, Power Saver) and USB-C
   hotplug on both sides with L1 on.
 
+## Bluetooth — 2026-12-07
+
+LE mice failed because the Wi-Fi firmware's coexistence mode starved Bluetooth on 2.4 GHz;
+`btc_mode=3`, re-applied on every Wi-Fi start, fixes it (Logitech M720 validated). No Apple
+firmware patch exists for this chip. [Details](docs/BLUETOOTH.md).
+
 ## Power Saver audit — 2026-12-07
 
 Warm in Power Saver: root-port TB L1 had been lost (package 5.8 W, stuck at PC3); restored
@@ -135,7 +141,7 @@ Full root audit: **0 failures**, in both Balanced and Power Saver. Per-area resu
 
 ## Next checks
 
-1. Validate headphone output, Bluetooth pairing and docks.
+1. Validate headphone output, Bluetooth audio and docks. (Bluetooth LE mouse: working, 2026-12-07.)
 2. Re-test the camera (GNOME Camera crashed on F44) and 5 GHz Wi-Fi on F45. The
    home 5 GHz network is WPA3-only, which this firmware cannot join.
 3. Monitor occasional early S3 wakes, trackpad phantom clicks, short-sleep USB-C

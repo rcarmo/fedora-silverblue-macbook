@@ -55,8 +55,10 @@ See the [sleep guide](SLEEP.md) for normal behavior and testing.
 - BCM43602 Wi-Fi works on both bands with NVRAM, but firmware lacks the SAE
   support needed for WPA3-Personal. Do not force capabilities or disable PMF
   as a supposed WPA3 fix.
-- Bluetooth controller is detected; pairing is untested. A missing BCM.hcd
-  message is not a reason to copy arbitrary firmware.
+- Bluetooth LE devices only pair and stay connected with the Wi-Fi coexistence fix
+  (`btc_mode=3`, re-applied on every Wi-Fi start). Apple ships no firmware patch for this chip,
+  so the missing `BCM.hcd` message is expected ([details](BLUETOOTH.md)).
+- After resume, i915 logs a `skl_dpll0_update` / `intel_cdclk.c:982` warning; it has had no visible effect.
 - Right/front USB-C has been tested. Left-side ports, docks and general
   Thunderbolt/external-display behavior are not generally validated. A Nov 14
   LG UltraFine image/USB-brightness check succeeded after writing brightness;

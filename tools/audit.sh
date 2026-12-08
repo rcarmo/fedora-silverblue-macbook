@@ -222,6 +222,9 @@ chk "systemctl is-active macbook-fan-floor.service" "macbook-fan-floor.service r
 chk "systemctl cat systemd-suspend.service | grep -q 'macbook-sleep-hook pre'" "suspend drop-in active"
 chk "[[ \$(cat /sys/module/apple_ibridge/parameters/skip_acpi_power) == 1 ]]" "live skip_acpi_power=1"
 chk "[[ \$(timedatectl show -p NTP --value) == yes ]]" "network time sync enabled (chronyd)"
+if [[ -e /sys/class/net/wlp2s0/operstate && $(cat /sys/class/net/wlp2s0/operstate) == up ]]; then
+  chk "/usr/local/sbin/macbook-wifi-btcoex status | grep -q 'btc_mode=3 '" "Wi-Fi/Bluetooth coexistence btc_mode=3 (Bluetooth LE devices)"
+fi
 chk "[[ \$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager HandleLidSwitchExternalPower) == 's \"lock\"' ]]" "logind: closed lid on AC only locks (SMC wakes S3 on AC)"
 for f in /etc/systemd/sleep.conf.d/* /etc/systemd/system/systemd-suspend.service.d/* /etc/udev/rules.d/* /usr/local/sbin/* /etc/modprobe.d/* /etc/dracut.conf.d/*; do
   [[ -n ${M[$f]+x} ]] || echo "  info unmanaged: $f"

@@ -2,6 +2,7 @@
 4a6b75b6313143ee1214c8ece7ba3e7583e4dee4e112c0d6794f1840d4d574ec  ./files/etc/dracut.conf.d/99-macbook-wifi-nvram.conf
 5075bebddfb7449cb6e64e77fe96745e927f145b371fbc6cf3d189b499851190  ./files/etc/firmware/macbook-wifi/brcm/brcmfmac43602-pcie.txt
 1c897b52f36e8f2e7682e5daeb99cf61cd2ae635aa058218949062ed6c52ba96  ./files/etc/modprobe.d/99-macbook-wifi-nvram.conf
+a56bcfea76df5be1bdb10cdba2f668d282bf3eeed87011ceebbd6e653e2be552  ./files/etc/NetworkManager/dispatcher.d/50-macbook-wifi-btcoex
 d43f76123a8bc24c2eab300ebef0129f82f1e2de3d56ae06072fef1523b3caff  ./files/etc/systemd/logind.conf.d/50-macbook-lid-ac.conf
 5da9a97e7aa70cdf383723e1c78eb2d658ac95d6efb85109c3001e8f61133e32  ./files/etc/systemd/sleep.conf.d/90-macbook-deep.conf
 00ac6f720b9bba6e4a502a1ba0600c8db55e1397e9b8cde3c2bc16e06c8900bb  ./files/etc/systemd/system/macbook-fan-floor.service
@@ -9,6 +10,7 @@ d43f76123a8bc24c2eab300ebef0129f82f1e2de3d56ae06072fef1523b3caff  ./files/etc/sy
 bc123ade564cce10fe8a86e63b316a9c13d2edb2f44562f726428801766865bf  ./files/etc/systemd/system/macbook-tb-rtd3.service
 7855c830387c9935021933f56c39a8f272ff10e5c95fb823b25404c61dc3c730  ./files/etc/systemd/system/macbook-touchbar-idle.service
 f46e21c6f1bf6d58b60ddd91c835cef5c3beed4bdaf8200425b705f211398da3  ./files/etc/systemd/system/macbook-usbc-runtime.service
+6ebfcffa0bce835f853f5a85193e1d67a3f85982c56233f3998ee01c2aba2395  ./files/etc/systemd/system/macbook-wifi-btcoex.service
 bd6cb188b763fb3ac21af3c1e4f43bd8f519fb195c5784ee1dbf4b7c13bb7e8c  ./files/etc/systemd/system/systemd-suspend.service.d/50-macbook-s3.conf
 14ebdb7580e639053e68a9acb17e7c688283d0e86dbb9a125a0d9738e0d17ebb  ./files/etc/tuned/ppd.conf
 8c3a5b4aa3dee3bbce849ddc2799262a64c791797194fe2283736c573712ed3a  ./files/etc/tuned/profiles/macbook-powersave/tuned.conf
@@ -29,9 +31,10 @@ f9183ebf279dfa629c3e2db09bc716c541bf8d33b4b3bf906aab4ae8e3bfd65a  ./files/usr/lo
 652f92d799790411153eb5fd9002a84a6e912593a1f985cfee0e03c01adc3a47  ./files/usr/local/sbin/macbook-thunderbolt-remove-rescan
 b36d991225c27dab6e5ae5809d14d713697d40ad657c457992c603a7a8bd93ab  ./files/usr/local/sbin/macbook-touchbar-idle
 158ba8d144f3331d22fd5b42e72f73a9e09b1fb74b544352e129045554859ee8  ./files/usr/local/sbin/macbook-usbc-display-check
+266e50a7e6dd3759a4a917f01346fa3b0db019cfb79212150ad9868371f3ae2c  ./files/usr/local/sbin/macbook-wifi-btcoex
 456c33849716fa80a166a3bad82b3cc4b14f4fa043215e6b9292890a3113e401  ./files/usr/local/share/applications/lg-brightness.desktop
 44c2e251ad440b486d3030424e83a8f78e807e145a51e0968fb95136dc5bd85d  ./install-files.sh
-ae93da4b67da1b88caa734365c5b3354e44eb9e5da80bad9557ebaa039ababe2  ./README.md
+96d5c8d90ebdc4562f4eb014c91da854cd14e5d417768ec3021ce67c216a1e20  ./README.md
 b3444c6fcac264b20b7559781d05a2ea8ca6b807d27466925d084116d22664f6  ./rpms/akmod-macbook-cs8409-0.1.20261205-2.fc44.x86_64.rpm
 973b04839051692bcbc4ed2d82fe418f52379171ea3465d391b4c31b79cc9afc  ./rpms/akmod-macbook-t1-touchbar-0.1.20261207-2.fc44.x86_64.rpm
 367bda5d38db80e11470738c3811ba6ae742232afcb1f6817d6c6b195a94caa0  ./rpms-fc45/akmod-macbook-cs8409-0.1.20261205-2.fc45.x86_64.rpm

@@ -1,0 +1,9 @@
+[Unit]
+Description=MacBookPro13,2 Wi-Fi/Bluetooth coexistence mode (btc_mode 3) for Bluetooth LE devices
+# Started by /etc/NetworkManager/dispatcher.d/50-macbook-wifi-btcoex on every Wi-Fi "up"
+# (the Wi-Fi firmware forgets the mode whenever brcmfmac reloads it: boot, every resume).
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/grep -qx MacBookPro13,2 /sys/class/dmi/id/product_name
+ExecStart=/usr/local/sbin/macbook-wifi-btcoex apply

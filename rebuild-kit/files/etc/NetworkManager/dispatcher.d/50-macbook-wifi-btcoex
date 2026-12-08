@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# MacBookPro13,2: re-apply Wi-Fi/Bluetooth coexistence (btc_mode 3) whenever a Wi-Fi interface
+# comes up; the firmware loses it on every brcmfmac reload. The work runs in a systemd unit.
+[[ ${2:-} == up && -d /sys/class/net/${1:-}/wireless ]] || exit 0
+exec /usr/bin/systemctl start --no-block macbook-wifi-btcoex.service

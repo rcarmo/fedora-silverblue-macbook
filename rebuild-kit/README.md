@@ -35,6 +35,7 @@ Fedora 44 on a 7.3 kernel is build-validated only. See the
 | Sleep configuration + suspend drop-in | Select deep S3 and run the installed helper |
 | `files/usr/local/sbin/macbook-sleep-hook` | Wi-Fi, Thunderbolt, wake masks and T1 sleep/wake coordination |
 | `files/usr/local/sbin/macbook-thunderbolt-remove-rescan` | Remove TB upstream ports before S3; rescan after resume |
+| `macbook-wifi-btcoex` + service + NetworkManager dispatcher `50-macbook-wifi-btcoex` | Wi-Fi/Bluetooth coexistence mode 3 on every Wi-Fi start; Bluetooth LE devices need it ([details](../docs/BLUETOOTH.md)) |
 | UPower configuration | Critical battery action: power off, not suspend |
 | TuneD `ppd.conf` + `macbook-powersave` profile | Power Saver that actually caps RAPL/CPU/iGPU on this Mac; [details](../docs/POWER-THERMALS.md) |
 | `macbook-tb-aspm` + service | ASPM L1 on the six internal Alpine Ridge links; static unit started only by the Power Saver profile; re-checks every 60 s |

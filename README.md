@@ -72,7 +72,7 @@ Last verified **2026-12-05** on Fedora 45 / kernel 7.3.6-300.fc45:
 | Power Saver | Working | Mac-specific TuneD profile (RAPL 8/15 W, CPU/iGPU caps), Thunderbolt L1 with a 60 s watch, Touch Bar 60 s |
 | Fans | Working | Stock SMC control plus a stepped minimum-speed floor; never manual mode |
 | Camera | Working in Firefox | GNOME Camera crashed on F44; not re-tested on F45 |
-| Bluetooth | Pairing untested | Controller detected |
+| Bluetooth | Working (LE mouse validated) | Needs Wi-Fi coexistence `btc_mode=3` (installed); default mode starves Bluetooth on 2.4 GHz ([details](docs/BLUETOOTH.md)) |
 | Touch ID | Unsupported | |
 
 The [rebuild kit](rebuild-kit/README.md) contains the driver RPMs per Fedora release

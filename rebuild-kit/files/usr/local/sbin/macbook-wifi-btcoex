@@ -1,0 +1,89 @@
+#!/usr/bin/python3
+"""MacBookPro13,2: set BCM43602 Wi-Fi / BCM20703 Bluetooth coexistence mode (btc_mode).
+
+With the firmware default (btc_mode 5) Bluetooth LE devices starve while Wi-Fi is on 2.4 GHz:
+connections fail to establish (0x3e) or time out (0x08); mice pair only with Wi-Fi off.
+Tested 2026-12-07 (Logitech M720, Microsoft Arc): 1 = flaky, 2 = worse, 3 = works well;
+Wi-Fi throughput about the same (10.3 vs 10.6 Mbit/s at -73 dBm). The value lives in the
+Wi-Fi firmware and is lost whenever brcmfmac reloads it (boot, every resume via the sleep
+hook), so NetworkManager re-applies it on every Wi-Fi "up" (50-macbook-wifi-btcoex).
+
+  macbook-wifi-btcoex [apply [MODE]|status]      (root; MODE default 3)
+
+Uses brcmfmac's vendor DCMD (iw ... vendor recv 0x001018 1): GET_VAR/SET_VAR "btc_mode".
+"""
+import os, re, struct, subprocess, sys, syslog, tempfile
+from pathlib import Path
+
+MODE = 3
+GET_VAR, SET_VAR = 262, 263
+BRCM_OUI, DCMD = '0x001018', '0x1'
+
+
+def log(msg, prio=syslog.LOG_INFO):
+    syslog.openlog('macbook-wifi-btcoex'); syslog.syslog(prio, msg)
+
+
+def interface():
+    """Netdev of the BCM43602 (14e4:43ba) bound to brcmfmac, or None."""
+    for net in sorted(Path('/sys/class/net').iterdir()):
+        dev = net / 'device'
+        try:
+            if (dev / 'vendor').read_text().strip() == '0x14e4' and \
+               (dev / 'device').read_text().strip() == '0x43ba' and \
+               (dev / 'driver').resolve().name == 'brcmfmac':
+                return net.name
+        except OSError:
+            continue
+    return None
+
+
+def dcmd(ifname, cmd, payload, retlen, setflag):
+    hdr = struct.pack('<IiIII', cmd, retlen, 20, setflag, 0)   # struct brcmf_vndr_dcmd_hdr
+    with tempfile.NamedTemporaryFile() as f:
+        f.write(hdr + payload); f.flush()
+        out = subprocess.run(['/usr/sbin/iw', 'dev', ifname, 'vendor', 'recv', BRCM_OUI, DCMD, f.name],
+                             capture_output=True, text=True, timeout=10)
+    if out.returncode:
+        raise RuntimeError(f'iw vendor: {out.stderr.strip() or out.returncode}')
+    return out.stdout
+
+
+def get_int(ifname, name):
+    out = dcmd(ifname, GET_VAR, name.encode() + b'\0', 64, 0)
+    data = re.findall(r'\b([0-9a-f]{2})\b', out.split('vendor response:', 1)[-1])
+    if len(data) < 8:
+        raise RuntimeError(f'unexpected reply for {name}: {out.strip()[:80]}')
+    return struct.unpack('<i', bytes(int(h, 16) for h in data[4:8]))[0]   # skip the 4-byte netlink attr header
+
+
+def set_int(ifname, name, value):
+    dcmd(ifname, SET_VAR, name.encode() + b'\0' + struct.pack('<i', value), len(name) + 5, 1)
+
+
+def main(argv):
+    if Path('/sys/class/dmi/id/product_name').read_text().strip() != 'MacBookPro13,2':
+        return 0
+    cmd = argv[1] if len(argv) > 1 else 'status'
+    ifname = interface()
+    if not ifname:
+        print('no BCM43602 brcmfmac interface'); return 0
+    if cmd == 'status':
+        print(f'{ifname}: btc_mode={get_int(ifname, "btc_mode")} (wanted {MODE})'); return 0
+    if cmd != 'apply':
+        print(__doc__); return 2
+    mode = int(argv[2]) if len(argv) > 2 else MODE
+    before = get_int(ifname, 'btc_mode')
+    if before != mode:
+        set_int(ifname, 'btc_mode', mode)
+    after = get_int(ifname, 'btc_mode')
+    log(f'{ifname}: btc_mode {before} -> {after}', syslog.LOG_INFO if after == mode else syslog.LOG_WARNING)
+    print(f'{ifname}: btc_mode {before} -> {after}')
+    return 0 if after == mode else 1
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main(sys.argv))
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        log(f'ERROR: {error}', syslog.LOG_ERR); print(f'ERROR: {error}', file=sys.stderr); sys.exit(1)

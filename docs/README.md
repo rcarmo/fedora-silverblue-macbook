@@ -16,6 +16,7 @@ This project documents one **MacBookPro13,2** installation: Fedora Silverblue **
 ## Power and thermals
 
 - [Power Saver & thermals](POWER-THERMALS.md) — Mac-specific TuneD profile, Power-Saver-only internal Thunderbolt L1 (with a 60 s watch), SMC fan floor and audit findings.
+- [Bluetooth](BLUETOOTH.md) — LE devices need the Wi-Fi coexistence fix (`btc_mode=3`).
 - [Updating the system](UPDATES.md) — `tools/upgrade.sh`, the 7.4 kernel guard and what not to do on Silverblue.
 - [Architecture](ARCHITECTURE.md) — Mermaid diagrams: hardware topology, software layers, power profiles, suspend/resume, lid policy, USB-C recovery, fan floor.
 - [Thunderbolt controller power-off](THUNDERBOLT-POWER.md) — ~0.4 W experiment; not enabled (cold-boot failure).

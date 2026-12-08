@@ -58,6 +58,7 @@ flowchart TB
     USBC["macbook-usbc-display-check<br/>+ 72 rule, 99 runtime rule"]
     LID["logind 50-macbook-lid-ac<br/>macbook-lid-unplug + 73 rule"]
     WIFI["Wi-Fi NVRAM + modprobe/dracut"]
+    BTC["macbook-wifi-btcoex<br/>(NM dispatcher, btc_mode 3)"]
     RTD3["macbook-tb-rtd3 (experiment, not enabled)"]
   end
   subgraph TOOLS["tools/"]

@@ -82,6 +82,11 @@ now restores it. An Alpine Ridge power-off experiment (~0.4 W) is documented but
 enabled. [Power Saver](POWER-THERMALS.md#l1-lost-overnight-2026-12-07) ·
 [Thunderbolt power-off](THUNDERBOLT-POWER.md).
 
+## 2026-12-07 — Bluetooth
+
+LE mice failed to pair or dropped out: the Wi-Fi firmware's default coexistence mode starved
+Bluetooth on 2.4 GHz. `btc_mode=3` on every Wi-Fi start fixes it. [Bluetooth](BLUETOOTH.md).
+
 ## 2026-12-07 — Safe updates
 
 Added `tools/upgrade.sh` and a `kernel-core >= 7.4` conflict in both driver packages (Release 2);

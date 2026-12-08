@@ -7,6 +7,7 @@ import importlib.machinery
 import importlib.util
 from pathlib import Path
 import sys
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -748,6 +749,43 @@ class SleepHookTests(unittest.TestCase):
         post = hook[hook.index('\npost)'):]
         self.assertLess(pre.index('macbook-tb-aspm disable'), pre.index('"$TB" pre suspend'))
         self.assertLess(post.index('"$TB" post suspend'), post.index('macbook-tb-aspm enable'))
+
+
+wifi_btcoex = load_script('macbook_wifi_btcoex', 'rebuild-kit/files/usr/local/sbin/macbook-wifi-btcoex')
+
+
+class WifiBtcoexTests(unittest.TestCase):
+    """btc_mode 3 keeps Bluetooth LE devices usable next to 2.4 GHz Wi-Fi."""
+
+    def test_reads_the_value_after_the_netlink_attribute_header(self):
+        sample = ('vendor response: 44 00 02 00 05 00 00 00 6d 6f 64 65 00 00 00 00 \n'
+                  'vendor response: 00 00 00 00 00 00 00 00 00 00 00 00 0\n')
+        with patch.object(wifi_btcoex, 'dcmd', return_value=sample) as d:
+            self.assertEqual(wifi_btcoex.get_int('wlp2s0', 'btc_mode'), 5)
+        cmd, payload, retlen, setflag = d.call_args.args[1:]
+        self.assertEqual((cmd, payload, setflag), (262, b'btc_mode\0', 0))
+
+    def test_set_payload_is_name_nul_and_le32(self):
+        with patch.object(wifi_btcoex, 'dcmd', return_value='') as d:
+            wifi_btcoex.set_int('wlp2s0', 'btc_mode', 3)
+        cmd, payload, retlen, setflag = d.call_args.args[1:]
+        self.assertEqual((cmd, setflag), (263, 1))
+        self.assertEqual(payload, b'btc_mode\0' + struct.pack('<i', 3))
+        self.assertEqual(retlen, len(payload))
+        self.assertEqual(wifi_btcoex.MODE, 3)
+
+    def test_dispatcher_and_unit_wiring(self):
+        hook = (KIT_FILES / 'etc/NetworkManager/dispatcher.d/50-macbook-wifi-btcoex').read_text()
+        self.assertIn('${2:-} == up', hook)
+        self.assertIn('/wireless', hook)
+        self.assertIn('systemctl start --no-block macbook-wifi-btcoex.service', hook)
+        self.assertTrue(os.access(KIT_FILES / 'etc/NetworkManager/dispatcher.d/50-macbook-wifi-btcoex', os.X_OK))
+        unit = configparser.ConfigParser(strict=False)
+        unit.optionxform = str
+        unit.read(KIT_FILES / 'etc/systemd/system/macbook-wifi-btcoex.service')
+        self.assertNotIn('Install', unit.sections())   # only the dispatcher starts it
+        self.assertEqual(unit['Service']['Type'], 'oneshot')
+        self.assertIn('macbook-wifi-btcoex apply', unit['Service']['ExecStart'])
 
 
 class LidAcPolicyTests(unittest.TestCase):
