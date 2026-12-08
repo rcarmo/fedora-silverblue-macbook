@@ -23,6 +23,10 @@ Run from the checkout; read each guide's prerequisites before privileged use.
 | Tool | Purpose |
 |---|---|
 | `tools/audit.sh` | Read-only reference-set consistency audit: source → package → deployment → live files/modules |
+| `tools/bt-trace.sh` | Root diagnostic: btmon capture to `tools/logs/` + summary (LE connections, disconnect reasons, input reports); [guide](BLUETOOTH.md#diagnose) |
+| `tools/brcmfmac-iovar.py` | Root diagnostic: get/set integer BCM43602 firmware iovars (e.g. `btc_mode`) via brcmfmac vendor DCMD |
+| `tools/bt-le-channel-map.py` | Root diagnostic: LE host channel classification around a Wi-Fi channel (tested; did not help) |
+| `tools/fetch-bootcamp.sh` | Download and unpack this model's Boot Camp package into `~/Downloads/BootCamp-<product>/` (not in git) |
 | `tools/wake-trace.sh` | Root diagnostic: logs ACPI GPE counters (and optional EC/battery debug) during sleep tests to `tools/logs/`; turns debug off on exit |
 | `tools/macbook-progress` | Read-only status helper (kernel, deployments, `PROGRESS.md`); copy to `~/.local/bin` |
 | `tools/run-s3-test.sh` | Attended **real S3** test; writes a record under `sleep/tests/` |

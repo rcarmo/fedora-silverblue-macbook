@@ -774,6 +774,25 @@ class WifiBtcoexTests(unittest.TestCase):
         self.assertEqual(retlen, len(payload))
         self.assertEqual(wifi_btcoex.MODE, 3)
 
+    def test_le_channel_map_avoids_wifi_channel_6(self):
+        chmap = load_script('bt_le_channel_map', 'tools/bt-le-channel-map.py')
+        bad, mask = chmap.channel_map(2437)
+        self.assertEqual(bad, list(range(11, 22)))
+        self.assertEqual(mask, 0x1fffc007ff)
+        self.assertEqual(chmap.channel_map(0), ([], (1 << 37) - 1))
+        self.assertEqual(chmap.data_channel_mhz(10), 2424)
+        self.assertEqual(chmap.data_channel_mhz(11), 2428)   # 2426 MHz is advertising channel 38
+
+    def test_diagnostic_tools_use_the_installed_helper_and_keep_captures_local(self):
+        iovar = (ROOT / 'tools/brcmfmac-iovar.py').read_text()
+        self.assertIn('rebuild-kit/files/usr/local/sbin/macbook-wifi-btcoex', iovar)
+        trace = (ROOT / 'tools/bt-trace.sh').read_text()
+        self.assertIn('tools/logs', trace)
+        self.assertIn('Disconnect Complete', trace)
+        fetch = (ROOT / 'tools/fetch-bootcamp.sh').read_text()
+        self.assertIn('~/Downloads/BootCamp-', fetch)
+        self.assertNotIn('rm -rf "$D"', fetch)   # the download is kept
+
     def test_dispatcher_and_unit_wiring(self):
         hook = (KIT_FILES / 'etc/NetworkManager/dispatcher.d/50-macbook-wifi-btcoex').read_text()
         self.assertIn('${2:-} == up', hook)
