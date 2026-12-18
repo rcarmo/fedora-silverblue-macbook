@@ -17,9 +17,10 @@ all of the reference machine's reported disruptions.
   next-boot deployment; no new kernel-argument transaction was necessary.
 - The active NetworkManager profile had no BSSID pin.
 - Reconnection completed and a later check reported full internet connectivity.
-- An `/etc/modprobe.d` fallback was added to the rebuild kit. Installing it on
-  the host is **pending administrator approval**: two `pkexec` requests timed
-  out. The existing staged boot argument already provides next-boot persistence.
+- The rebuild-kit `/etc/modprobe.d` fallback was installed on the host after
+  administrator approval. Its contents match the kit, SELinux labeling was
+  restored, and `modprobe -c` reports `options brcmfmac roamoff=1`.
+- Final verification confirmed live `roamoff=1` and the staged boot argument.
   A reboot into the staged deployment remains pending.
 
 **Correction to the earlier diagnosis:** `/proc/cmdline` did not contain the

@@ -28,8 +28,9 @@ the staged next-boot deployment also already retained `brcmfmac.roamoff=1`.
 The earlier inference from its absence in the running `/proc/cmdline` was wrong.
 No BSSID pin. Added an `/etc/modprobe.d` fallback to the checksummed rebuild kit,
 plus pre-upgrade and audit guards for persistence across updates and reloads.
-Installing the fallback on the host is pending administrator approval (`pkexec`
-timed out); the existing staged boot argument already supplies boot persistence.
+The fallback is now installed and matches the kit; effective modprobe options,
+live `roamoff=1`, and the staged boot argument were verified after approval.
+Reboot verification remains pending.
 This disables firmware-initiated roaming, not all reconnects/AP selection.
 [Scope, verified state, update checks and rollback](wifi/ROAMING.md).
 
