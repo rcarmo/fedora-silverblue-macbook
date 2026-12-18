@@ -69,7 +69,7 @@ installation generates an initramfs. In particular it must include `brcmfmac-wcc
 ```bash
 case $(rpm -E %fedora) in 45) KIT=rpms-fc45 ;; 44) KIT=rpms ;; *) echo "unsupported Fedora release"; false ;; esac
 rpm-ostree install akmods kernel-devel-matched "$REPO"/rebuild-kit/$KIT/*.rpm
-rpm-ostree kargs --append=firmware_class.path=/etc/firmware/macbook-wifi
+rpm-ostree kargs --append=firmware_class.path=/etc/firmware/macbook-wifi --append-if-missing=brcmfmac.roamoff=1
 rpm-ostree initramfs --enable --arg=--force
 rpm-ostree status
 ```

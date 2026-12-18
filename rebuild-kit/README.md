@@ -28,7 +28,7 @@ Fedora 44 on a 7.3 kernel is build-validated only. See the
 | `rpms/` | **Fedora 44** pairs (`.fc44`): audio 0.1.20261205 (7.2 + 7.3 trees), Touch Bar 0.1.20261207 |
 | `rpms-fc45/` | **Fedora 45** pairs (`.fc45`): the same versions; also used by `tools/rebase-fedora45.sh` |
 | `files/etc/firmware/macbook-wifi/` | BCM43602 board NVRAM for dual-band Wi-Fi |
-| Wi-Fi modprobe/dracut configuration | Include NVRAM and `brcmfmac-wcc` at boot |
+| Wi-Fi modprobe/dracut configuration | Include NVRAM and `brcmfmac-wcc` at boot; `90-macbook-wifi-roaming.conf` disables firmware roaming without an AP pin ([boot argument and verification](../wifi/ROAMING.md)) |
 | USB-C udev rule + runtime service | Keep Alpine Ridge USB-C hotplug detection working |
 | NVMe udev rule | Prevent Apple S3X D3cold no-wake failure |
 | LG brightness command, desktop launcher + udev rule | User-controlled UltraFine USB brightness; [scope, optional standalone install](../docs/LG-BRIGHTNESS.md) |

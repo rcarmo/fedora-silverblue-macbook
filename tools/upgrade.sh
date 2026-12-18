@@ -24,6 +24,12 @@ o=b["origin"]; print(o, int(any(d.get("staged") for d in dd)), "fc"+o.split("/")
 KIT=$A/rebuild-kit/rpms; [[ $DIST == fc45 ]] && KIT=$A/rebuild-kit/rpms-fc45
 (cd "$A/rebuild-kit" && sha256sum -c --quiet SHA256SUMS) || fail "rebuild-kit SHA256SUMS mismatch"
 
+# /etc survives normal deployments; kargs cover early initramfs module loading.
+# Refuse to stage over a missing roaming policy instead of silently losing it.
+cmp -s "$A/rebuild-kit/files/etc/modprobe.d/90-macbook-wifi-roaming.conf" \
+  /etc/modprobe.d/90-macbook-wifi-roaming.conf || fail "Wi-Fi roaming config missing/changed; see wifi/ROAMING.md"
+rpm-ostree kargs | tr ' ' '\n' | grep -Fxq 'brcmfmac.roamoff=1' || fail "missing brcmfmac.roamoff=1 boot argument; see wifi/ROAMING.md"
+
 echo "== Preview ($ORIGIN)"
 set +e; PREVIEW=$(rpm-ostree upgrade --preview 2>&1); rc=$?; set -e
 (( rc == 77 )) && { echo "No OS update available."; exit 0; }

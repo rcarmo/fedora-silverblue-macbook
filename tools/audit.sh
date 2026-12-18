@@ -153,6 +153,11 @@ chk "ostree cat '$STAGED' /usr/lib/modules/$KV/modules.dep | grep -q '^extra/mac
 (( RTD3 )) && chk "ostree cat '$STAGED' /usr/lib/modules/$KV/modules.dep | grep -q '^extra/macbook-t1-touchbar/macbook_tb_rtd3.ko.xz:'" "staged modules.dep knows macbook_tb_rtd3"
 chk "rpm-ostree kargs | grep -qw 'firmware_class.path=/etc/firmware/macbook-wifi'" "karg firmware_class.path (booted+staged inherit)"
 
+chk "rpm-ostree kargs | tr ' ' '\\n' | grep -Fxq 'brcmfmac.roamoff=1'" "target boot argument disables Broadcom firmware roaming"
+if [[ -d /sys/module/brcmfmac ]]; then
+  chk "[[ \$(cat /sys/module/brcmfmac/parameters/roamoff) == 1 ]]" "live Broadcom firmware roaming disabled (roamoff=1)"
+fi
+
 echo "== D. installed host files vs manifests"
 declare -A M=()
 while read -r f; do M[${f#$A/rebuild-kit/files}]=$f; done < <(find $A/rebuild-kit/files -type f | sort)

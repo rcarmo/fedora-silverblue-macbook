@@ -21,6 +21,18 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
   speakers, microphone, Touch Bar, deep S3 (battery, Power Saver) and USB-C
   hotplug on both sides with L1 on.
 
+## Wi-Fi firmware roaming — 2026-12-18
+
+Privileged verification found `brcmfmac` **already running with `roamoff=1`**;
+the staged next-boot deployment also already retained `brcmfmac.roamoff=1`.
+The earlier inference from its absence in the running `/proc/cmdline` was wrong.
+No BSSID pin. Added an `/etc/modprobe.d` fallback to the checksummed rebuild kit,
+plus pre-upgrade and audit guards for persistence across updates and reloads.
+Installing the fallback on the host is pending administrator approval (`pkexec`
+timed out); the existing staged boot argument already supplies boot persistence.
+This disables firmware-initiated roaming, not all reconnects/AP selection.
+[Scope, verified state, update checks and rollback](wifi/ROAMING.md).
+
 ## Wi-Fi on charger power — 2026-12-18
 
 Installed an event-driven policy: Wi-Fi power saving is **off on external power**

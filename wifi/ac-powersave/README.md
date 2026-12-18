@@ -42,8 +42,12 @@ live state if symptoms return. A reset/reconnect reapplies the policy, but this
 is not a continuous watchdog.
 
 A previous `brcmfmac.roamoff=1` boot change was staged on 2026-12-11 but was absent
-from the running boot arguments at this investigation. This workaround neither
-restores nor removes that separate setting.
+from the running boot arguments at this investigation. A subsequent privileged
+check confirmed that the **live module already had `roamoff=1`**, and the staged
+next-boot arguments also retained it. Absence from `/proc/cmdline` alone did not
+mean roaming was enabled: module-load options can differ from boot arguments.
+This power-saving workaround neither restores nor removes that separate setting.
+See [firmware roaming policy](../ROAMING.md) for its persistence and checks.
 
 ## Install
 

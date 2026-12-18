@@ -22,6 +22,14 @@ guard, kmodtool's akmod step ignores build failures and would boot without audio
 When Fedora moves to 7.4: hold the kernel ([kernel hold](KERNEL-HOLD.md)) until reviewed driver
 packages exist, then update with the helper.
 
+**Wi-Fi roaming policy:** keep `/etc/modprobe.d/90-macbook-wifi-roaming.conf`
+(`options brcmfmac roamoff=1`) and the `brcmfmac.roamoff=1` kernel argument.
+Normal updates inherit `/etc` and kernel arguments. The helper now checks both
+before staging, and its post-stage audit checks the target argument and installed
+fallback. After reboot, verify the live module value too. Plain rpm-ostree/GNOME
+Software updates do not run the repository audit automatically.
+[Scope, verification and rollback](../wifi/ROAMING.md).
+
 **Do not change layered packages on an old base** (for example `rpm-ostree install` weeks after
 the last update). rpm-ostree re-resolves `kernel-devel-matched`, which fails once the repositories
 drop the booted kernel's build. Combine layer changes with an upgrade (the helper does this), or
