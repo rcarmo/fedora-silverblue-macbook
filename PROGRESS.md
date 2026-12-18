@@ -21,6 +21,18 @@ guarantee for other MacBooks. Start with the [project overview](README.md) or
   speakers, microphone, Touch Bar, deep S3 (battery, Power Saver) and USB-C
   hotplug on both sides with L1 on.
 
+## Wi-Fi on charger power — 2026-12-18
+
+Installed an event-driven policy: Wi-Fi power saving is **off on external power**
+and **on on battery**, applied at boot, charger changes and Wi-Fi reconnects.
+Verified service success and `Power save: off` with external power online.
+No access-point pin or roaming change. Charging-related status-icon disruption
+was reported but not explained by the low-rate capture; this is a workaround,
+not a proven root-cause fix. The user still reports icon/signal fluctuations
+with power saving verified off; supplicant still reports a pending scan.
+Unplug/replug and reboot acceptance remain pending.
+[Files, evidence, install and rollback](wifi/ac-powersave/README.md).
+
 ## Bluetooth — 2026-12-07
 
 LE mice failed because the Wi-Fi firmware's coexistence mode starved Bluetooth on 2.4 GHz;

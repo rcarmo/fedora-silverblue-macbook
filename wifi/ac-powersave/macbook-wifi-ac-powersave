@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+state=on
+for supply in /sys/class/power_supply/*; do
+    [ -r "$supply/type" ] && [ -r "$supply/online" ] || continue
+    case "$(cat "$supply/type")" in
+        Mains|USB*) [ "$(cat "$supply/online")" != 1 ] || state=off ;;
+    esac
+done
+for device in /sys/class/net/*; do
+    [ -d "$device/phy80211" ] || continue
+    /usr/bin/iw dev "${device##*/}" set power_save "$state"
+done

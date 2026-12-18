@@ -1,0 +1,4 @@
+#!/bin/sh
+case "$2" in
+    up|reapply) /usr/bin/systemctl --no-block restart macbook-wifi-ac-powersave.service ;;
+esac

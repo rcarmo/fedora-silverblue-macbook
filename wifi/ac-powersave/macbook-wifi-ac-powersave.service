@@ -1,0 +1,10 @@
+[Unit]
+Description=Set Wi-Fi power saving according to charger state
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/macbook-wifi-ac-powersave
+
+[Install]
+WantedBy=multi-user.target
